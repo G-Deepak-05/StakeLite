@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import Navbar from "@/components/Navbar";
 
 const GAMES = [
   { icon: "🎲", name: "Dice",      desc: "Roll over or under your target",   href: "/games/dice",     color: "from-blue-500/20 to-blue-600/5" },
@@ -32,17 +33,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-hero-gradient">
-      {/* Nav */}
-      <nav className="flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
-        <span className="text-2xl font-black">
-          <span className="text-gradient">Stake</span>
-          <span className="text-white">Lite</span>
-        </span>
-        <div className="flex gap-3">
-          <Link href="/auth/login" className="btn-secondary text-sm py-2 px-4">Sign In</Link>
-          <Link href="/auth/register" className="btn-primary text-sm py-2 px-4">Get Started</Link>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* Hero */}
       <section className="text-center px-4 pt-20 pb-16 max-w-4xl mx-auto">

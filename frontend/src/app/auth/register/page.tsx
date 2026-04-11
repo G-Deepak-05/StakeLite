@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { register } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import Navbar from "@/components/Navbar";
 
 function EyeIcon({ open }: { open: boolean }) {
   return open ? (
@@ -60,7 +61,7 @@ export default function RegisterPage() {
     return true;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!validate()) return;
     setLoading(true);
@@ -82,14 +83,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4">
+    <main className="min-h-screen">
+      <Navbar />
+      <div className="flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="text-3xl font-black">
-            <span className="text-brand-500">Stake</span>
-            <span className="text-white">Lite</span>
-          </Link>
-          <p className="text-gray-400 mt-2">Create your account — get 1,000 free coins</p>
+          <p className="text-2xl font-bold text-white">Create your account</p>
+          <p className="text-gray-400 mt-1 text-sm">Get 1,000 free coins when you sign up</p>
         </div>
 
         <form onSubmit={handleSubmit} className="card space-y-5" autoComplete="off">
@@ -120,6 +120,7 @@ export default function RegisterPage() {
             <Link href="/auth/login" className="text-brand-500 hover:underline">Sign in</Link>
           </p>
         </form>
+      </div>
       </div>
     </main>
   );
