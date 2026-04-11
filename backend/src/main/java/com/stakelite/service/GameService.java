@@ -1,0 +1,283 @@
+package com.stakelite.service;
+
+import com.stakelite.dto.BetRequest;
+import com.stakelite.dto.BetResponse;
+import com.stakelite.model.Bet;
+import com.stakelite.model.Transaction;
+import com.stakelite.model.User;
+import com.stakelite.repository.BetRepository;
+import com.stakelite.repository.TransactionRepository;
+import com.stakelite.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class GameService {
+
+    private final UserRepository userRepository;
+    private final BetRepository betRepository;
+    private final TransactionRepository transactionRepository;
+    private final FairnessService fairnessService;
+
+    @Value("${app.game.house-edge}")
+    private double houseEdge;
+
+    // ── Dice ─────────────────────────────────────────────────────────────────
+    @Transactional
+    public BetResponse playDice(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        int target = request.getDiceTarget() != null ? request.getDiceTarget() : 50;
+        boolean over = request.getDiceOver() != null ? request.getDiceOver() : true;
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double rolled = fairnessService.rollDice(serverSeed, request.getClientSeed(), nonce);
+
+        boolean won = over ? rolled > target : rolled < target;
+        double winChance = over ? (100.0 - target) / 100.0 : target / 100.0;
+        double multiplier = (1.0 - houseEdge) / winChance;
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        return processBet(user, request, Bet.GameType.DICE, serverSeed, nonce, won, payout, rolled, won ? multiplier : 0);
+    }
+
+    // ── Coin Flip ─────────────────────────────────────────────────────────────
+    @Transactional
+    public BetResponse playCoinFlip(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double rolled = fairnessService.roll(serverSeed, request.getClientSeed(), nonce);
+
+        boolean won = rolled < 0.5;
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(2.0 * (1.0 - houseEdge))).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        return processBet(user, request, Bet.GameType.COINFLIP, serverSeed, nonce, won, payout, rolled * 100, won ? 2.0 * (1.0 - houseEdge) : 0);
+    }
+
+    // ── Crash ─────────────────────────────────────────────────────────────────
+    @Transactional
+    public BetResponse playCrash(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        double cashOutAt = request.getCrashTarget() != null ? request.getCrashTarget() : 2.0;
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double crashPoint = fairnessService.rollCrash(serverSeed, request.getClientSeed(), nonce, houseEdge);
+
+        boolean won = crashPoint >= cashOutAt;
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(cashOutAt)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        return processBet(user, request, Bet.GameType.CRASH, serverSeed, nonce, won, payout, crashPoint, cashOutAt);
+    }
+
+    // ── Roulette ──────────────────────────────────────────────────────────────
+    // European-style: 0-36, red=18 numbers, black=18, green=0 only
+    private static final int[] RED_NUMBERS = {1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36};
+
+    @Transactional
+    public BetResponse playRoulette(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        String pick = request.getRoulettePick() != null ? request.getRoulettePick().toLowerCase() : "red";
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double rolled = fairnessService.roll(serverSeed, request.getClientSeed(), nonce);
+
+        int number = (int) (rolled * 37);   // 0-36
+        String outcome = getRouletteColor(number);
+        boolean won = outcome.equals(pick);
+
+        double multiplier = pick.equals("green") ? 14.0 : 2.0 * (1.0 - houseEdge);
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        BetResponse base = processBet(user, request, Bet.GameType.ROULETTE, serverSeed, nonce, won, payout, number, won ? multiplier : 0);
+        return base.toBuilder()
+                .rouletteOutcome(outcome)
+                .rouletteNumber(number)
+                .build();
+    }
+
+    private String getRouletteColor(int number) {
+        if (number == 0) return "green";
+        for (int r : RED_NUMBERS) if (r == number) return "red";
+        return "black";
+    }
+
+    // ── Slots ─────────────────────────────────────────────────────────────────
+    private static final String[] SYMBOLS = {"seven", "diamond", "bar", "cherry", "lemon", "grape"};
+    // Payout multipliers for 3-of-a-kind (index matches SYMBOLS)
+    private static final double[] SLOT_PAYOUTS = {50.0, 20.0, 10.0, 5.0, 3.0, 2.0};
+
+    @Transactional
+    public BetResponse playSlots(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+
+        // Roll 3 reels independently
+        List<String> reels = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            double r = fairnessService.roll(serverSeed, request.getClientSeed(), nonce + i);
+            reels.add(SYMBOLS[(int) (r * SYMBOLS.length)]);
+        }
+
+        boolean won = reels.get(0).equals(reels.get(1)) && reels.get(1).equals(reels.get(2));
+        double multiplier = 0;
+        if (won) {
+            for (int i = 0; i < SYMBOLS.length; i++) {
+                if (SYMBOLS[i].equals(reels.get(0))) { multiplier = SLOT_PAYOUTS[i]; break; }
+            }
+        }
+
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        BetResponse base = processBet(user, request, Bet.GameType.SLOTS, serverSeed, nonce, won, payout, 0, multiplier);
+        return base.toBuilder().slotReels(reels).build();
+    }
+
+    // ── Mines ─────────────────────────────────────────────────────────────────
+    // 5x5 grid (25 tiles). User picks mine count (1-24).
+    // Server reveals mine positions. Win if 0 revealed mines.
+    // Multiplier scales with mine density.
+    @Transactional
+    public BetResponse playMines(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        int mines = request.getMineCount() != null
+                ? Math.min(Math.max(request.getMineCount(), 1), 24)
+                : 3;
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double rolled = fairnessService.roll(serverSeed, request.getClientSeed(), nonce);
+
+        // Determine mine positions deterministically from seed
+        List<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < 25; i++) positions.add(i);
+        // Shuffle using rolled value as seed offset
+        long shuffleSeed = (long) (rolled * Long.MAX_VALUE);
+        Collections.shuffle(positions, new java.util.Random(shuffleSeed));
+        List<Integer> minePositions = positions.subList(0, mines);
+
+        // Safe tiles = 25 - mines. Multiplier: (25 / safe) ^ (safe/5) with house edge
+        int safe = 25 - mines;
+        double multiplier = Math.pow(25.0 / safe, safe / 5.0) * (1.0 - houseEdge);
+        multiplier = Math.floor(multiplier * 100.0) / 100.0;
+
+        // Win: first revealed tile (position 0 after shuffle) is safe
+        boolean won = !minePositions.contains(positions.get(0));
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        BetResponse base = processBet(user, request, Bet.GameType.MINES, serverSeed, nonce, won, payout, rolled, won ? multiplier : 0);
+        return base.toBuilder().minePositions(new ArrayList<>(minePositions)).build();
+    }
+
+    // ── Plinko ────────────────────────────────────────────────────────────────
+    // 8-row board, ball lands in slot 0-8
+    private static final double[][] PLINKO_MULTIPLIERS = {
+            {5.6, 2.1, 1.1, 1.0, 0.5, 1.0, 1.1, 2.1, 5.6},  // low risk
+            {13.0, 3.0, 1.3, 0.7, 0.4, 0.7, 1.3, 3.0, 13.0}, // medium risk
+            {29.0, 4.0, 1.5, 0.3, 0.2, 0.3, 1.5, 4.0, 29.0}  // high risk
+    };
+
+    @Transactional
+    public BetResponse playPlinko(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        String risk = request.getPlinkoRisk() != null ? request.getPlinkoRisk().toLowerCase() : "low";
+        int riskIndex = risk.equals("high") ? 2 : risk.equals("medium") ? 1 : 0;
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+
+        // Simulate ball path — 8 rows, each row go L or R
+        int slot = 0;
+        List<String> path = new ArrayList<>();
+        for (int row = 0; row < 8; row++) {
+            double r = fairnessService.roll(serverSeed, request.getClientSeed(), nonce + row);
+            if (r >= 0.5) { slot++; path.add("R"); } else { path.add("L"); }
+        }
+
+        double multiplier = PLINKO_MULTIPLIERS[riskIndex][slot];
+        BigDecimal payout = request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN);
+        boolean won = multiplier >= 1.0;
+
+        BetResponse base = processBet(user, request, Bet.GameType.PLINKO, serverSeed, nonce, won, payout, slot, multiplier);
+        return base.toBuilder().plinkoSlot(slot).plinkoPath(path).build();
+    }
+
+    // ── Shared ────────────────────────────────────────────────────────────────
+    private BetResponse processBet(User user, BetRequest request, Bet.GameType game,
+                                   String serverSeed, long nonce, boolean won,
+                                   BigDecimal payout, double rolledValue, double multiplier) {
+        user.setBalance(user.getBalance().subtract(request.getBetAmount()));
+        transactionRepository.save(Transaction.builder()
+                .user(user).type(Transaction.TransactionType.BET).amount(request.getBetAmount().negate()).build());
+
+        if (won && payout.compareTo(BigDecimal.ZERO) > 0) {
+            user.setBalance(user.getBalance().add(payout));
+            transactionRepository.save(Transaction.builder()
+                    .user(user).type(Transaction.TransactionType.WIN).amount(payout).build());
+        }
+
+        userRepository.save(user);
+
+        Bet bet = betRepository.save(Bet.builder()
+                .user(user).game(game).betAmount(request.getBetAmount())
+                .result(won ? "win" : "lose").payout(payout)
+                .serverSeedHash(fairnessService.hashServerSeed(serverSeed))
+                .clientSeed(request.getClientSeed()).nonce(nonce)
+                .build());
+
+        return BetResponse.builder()
+                .betId(bet.getId()).result(won ? "win" : "lose")
+                .payout(payout).newBalance(user.getBalance())
+                .serverSeedHash(bet.getServerSeedHash()).clientSeed(bet.getClientSeed())
+                .nonce(nonce).rolledValue(rolledValue).multiplier(multiplier)
+                .build();
+    }
+
+    private void validateBet(User user, BigDecimal betAmount) {
+        if (user.getBalance().compareTo(betAmount) < 0) {
+            throw new IllegalStateException("Insufficient balance");
+        }
+    }
+
+    private User getUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    }
+}

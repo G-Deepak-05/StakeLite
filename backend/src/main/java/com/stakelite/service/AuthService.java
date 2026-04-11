@@ -1,0 +1,76 @@
+package com.stakelite.service;
+
+import com.stakelite.dto.AuthResponse;
+import com.stakelite.dto.LoginRequest;
+import com.stakelite.dto.RegisterRequest;
+import com.stakelite.model.Transaction;
+import com.stakelite.model.User;
+import com.stakelite.repository.TransactionRepository;
+import com.stakelite.repository.UserRepository;
+import com.stakelite.security.JwtUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final TransactionRepository transactionRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+
+    @Value("${app.game.starting-balance}")
+    private int startingBalance;
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email already registered");
+        }
+
+        User user = User.builder()
+                .email(request.getEmail())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .balance(BigDecimal.valueOf(startingBalance))
+                .build();
+
+        user = userRepository.save(user);
+
+        // Record signup bonus transaction
+        transactionRepository.save(Transaction.builder()
+                .user(user)
+                .type(Transaction.TransactionType.SIGNUP_BONUS)
+                .amount(BigDecimal.valueOf(startingBalance))
+                .build());
+
+        String token = jwtUtil.generateToken(user.getEmail());
+        return AuthResponse.builder()
+                .token(token)
+                .email(user.getEmail())
+                .balance(user.getBalance())
+                .build();
+    }
+
+    public AuthResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+
+        String token = jwtUtil.generateToken(user.getEmail());
+        return AuthResponse.builder()
+                .token(token)
+                .email(user.getEmail())
+                .balance(user.getBalance())
+                .build();
+    }
+}
