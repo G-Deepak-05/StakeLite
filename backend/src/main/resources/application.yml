@@ -4,12 +4,14 @@ server:
 spring:
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/stakelite}
-    username: ${DATABASE_USERNAME:postgres}
-    password: ${DATABASE_PASSWORD:postgres}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
     hikari:
       maximum-pool-size: 3
       minimum-idle: 1
       connection-timeout: 30000
+      initialization-fail-timeout: 60000
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -18,21 +20,3 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
-
-app:
-  jwt:
-    secret: ${JWT_SECRET:dGhpcyBpcyBhIHZlcnkgbG9uZyBzZWNyZXQga2V5IGZvciBzdGFrZWxpdGUgcGxhdGZvcm0=}
-    expiration-ms: 86400000   # 24 hours
-
-  game:
-    house-edge: 0.01          # 1% house edge
-    daily-reward-coins: 100
-    starting-balance: 1000
-
-  cors:
-    allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
-
-logging:
-  level:
-    com.stakelite: INFO
-    org.springframework.security: WARN
