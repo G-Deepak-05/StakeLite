@@ -73,6 +73,12 @@ export const playHiLo = (betAmount: number, clientSeed: string, hiloCurrentCard:
 export const playKeno = (betAmount: number, clientSeed: string, kenoNumbers: number[]) =>
   api.post("/api/games/keno", { betAmount, clientSeed, kenoNumbers }).then((r) => r.data);
 
+export const playBlackjack = (betAmount: number, clientSeed: string) =>
+  api.post("/api/games/blackjack", { betAmount, clientSeed }).then((r) => r.data);
+
+export const playTower = (betAmount: number, clientSeed: string) =>
+  api.post("/api/games/tower", { betAmount, clientSeed }).then((r) => r.data);
+
 // Leaderboard
 export const getLeaderboard = () =>
   api.get("/api/leaderboard").then((r) => r.data);

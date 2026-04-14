@@ -350,6 +350,133 @@ public class GameService {
         return base.toBuilder().kenoDrawn(new ArrayList<>(drawn)).kenoMatches(matches).build();
     }
 
+    // ── Blackjack ─────────────────────────────────────────────────────────────
+    // 10 pre-generated cards (values 1–13). Layout:
+    //   [p0, p1, d0, d1(hole), hit0, hit1, hit2, dhit0, dhit1, dhit2]
+    // Player and dealer both use basic strategy: hit if hand value < 17.
+    // Payout: natural blackjack (21 in 2 cards) = 2.4×, regular win = 1.98×,
+    //         push (tie) = 1.0× (bet returned), lose = 0.
+    @Transactional
+    public BetResponse playBlackjack(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+
+        // Generate 10 card values (1-13)
+        List<Integer> cards = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            double r = fairnessService.roll(serverSeed, request.getClientSeed(), nonce + i);
+            cards.add((int) (r * 13) + 1);
+        }
+
+        // Build player and dealer starting hands
+        List<Integer> playerHand = new ArrayList<>(List.of(cards.get(0), cards.get(1)));
+        List<Integer> dealerHand = new ArrayList<>(List.of(cards.get(2), cards.get(3)));
+
+        // Player basic strategy: hit if < 17
+        int hitIdx = 4;
+        while (bjHandValue(playerHand) < 17 && hitIdx < 7) {
+            playerHand.add(cards.get(hitIdx++));
+        }
+
+        int playerValue = bjHandValue(playerHand);
+        boolean playerBust = playerValue > 21;
+        boolean playerBlackjack = playerHand.size() == 2 && playerValue == 21;
+
+        boolean won = false;
+        double multiplier = 0;
+        BigDecimal payout = BigDecimal.ZERO;
+
+        if (!playerBust) {
+            // Dealer plays to 17
+            int dHitIdx = 7;
+            while (bjHandValue(dealerHand) < 17 && dHitIdx < 10) {
+                dealerHand.add(cards.get(dHitIdx++));
+            }
+            int dealerValue = bjHandValue(dealerHand);
+            boolean dealerBust = dealerValue > 21;
+
+            if (dealerBust || playerValue > dealerValue) {
+                won = true;
+                multiplier = playerBlackjack ? 2.4 : (2.0 * (1.0 - houseEdge));
+            } else if (playerValue == dealerValue) {
+                // Push — return the bet
+                won = true;
+                multiplier = 1.0;
+            }
+        }
+
+        if (won) {
+            payout = request.getBetAmount()
+                    .multiply(BigDecimal.valueOf(multiplier))
+                    .setScale(2, RoundingMode.HALF_DOWN);
+        }
+
+        BetResponse base = processBet(user, request, Bet.GameType.BLACKJACK,
+                serverSeed, nonce, won, payout, playerValue, won ? multiplier : 0);
+        return base.toBuilder().blackjackCards(cards).build();
+    }
+
+    private int bjHandValue(List<Integer> cards) {
+        int total = 0, aces = 0;
+        for (int c : cards) {
+            if (c == 1) { aces++; total += 11; }
+            else if (c >= 11) total += 10;
+            else total += c;
+        }
+        while (total > 21 && aces > 0) { total -= 10; aces--; }
+        return total;
+    }
+
+    // ── Tower ─────────────────────────────────────────────────────────────────
+    // 8 floors, 3 tiles per floor, 1 bomb per floor.
+    // Server generates a bomb position and a player pick for each floor.
+    // floorsCleared = number of floors where pick ≠ bomb (player is safe).
+    // Multipliers (with 0.99 house edge): floor N → 0.99 * (1.5)^N
+    private static final double[] TOWER_MULTS = {0, 1.49, 2.22, 3.30, 4.92, 7.33, 10.92, 16.27, 24.24};
+
+    @Transactional
+    public BetResponse playTower(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        int floors = 8;
+
+        List<Integer> bombPositions = new ArrayList<>();
+        List<Integer> playerPicks = new ArrayList<>();
+
+        for (int i = 0; i < floors; i++) {
+            double bombR = fairnessService.roll(serverSeed, request.getClientSeed(), nonce + i);
+            bombPositions.add((int) (bombR * 3));
+            double pickR = fairnessService.roll(serverSeed, request.getClientSeed(), nonce + floors + i);
+            playerPicks.add((int) (pickR * 3));
+        }
+
+        int floorsCleared = 0;
+        for (int i = 0; i < floors; i++) {
+            if (playerPicks.get(i).equals(bombPositions.get(i))) break;
+            floorsCleared++;
+        }
+
+        boolean won = floorsCleared > 0;
+        double multiplier = floorsCleared < TOWER_MULTS.length ? TOWER_MULTS[floorsCleared] : 0;
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        BetResponse base = processBet(user, request, Bet.GameType.TOWER,
+                serverSeed, nonce, won, payout, floorsCleared, won ? multiplier : 0);
+        return base.toBuilder()
+                .towerBombPositions(bombPositions)
+                .towerPlayerPicks(playerPicks)
+                .towerFloorsCleared(floorsCleared)
+                .build();
+    }
+
     // ── Shared ────────────────────────────────────────────────────────────────
     private BetResponse processBet(User user, BetRequest request, Bet.GameType game,
                                    String serverSeed, long nonce, boolean won,

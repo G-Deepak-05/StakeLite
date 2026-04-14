@@ -232,6 +232,40 @@ export const SOUNDS = {
     },
   },
 
+  // ♠ Blackjack — card-deal click + rising win chime / heavy thud loss
+  blackjack: {
+    win: () => {
+      playTones([{ freq: 1400, dur: 0.03, delay: 0, type: "square", vol: 0.08 }]);
+      playTones([
+        { freq: 659,  dur: 0.10, delay: 0.05 },
+        { freq: 880,  dur: 0.10, delay: 0.15 },
+        { freq: 1175, dur: 0.10, delay: 0.25 },
+        { freq: 1568, dur: 0.40, delay: 0.35, vol: 0.28 },
+      ]);
+    },
+    loss: () => {
+      playTones([{ freq: 1400, dur: 0.03, delay: 0, type: "square", vol: 0.08 }]);
+      playTones([
+        { freq: 260, dur: 0.22, delay: 0.05, type: "triangle", vol: 0.18 },
+        { freq: 200, dur: 0.22, delay: 0.26, type: "triangle", vol: 0.15 },
+        { freq: 150, dur: 0.36, delay: 0.48, type: "triangle", vol: 0.12 },
+      ]);
+    },
+  },
+
+  // 🗼 Tower — ascending climb beeps win / falling boom loss
+  tower: {
+    win: () => {
+      const steps = [392, 494, 587, 698, 784, 988, 1175];
+      playTones(steps.map((f, i) => ({ freq: f, dur: 0.09, delay: i * 0.07, vol: 0.16, type: "square" as OscType })));
+      playTones([{ freq: 1568, dur: 0.48, delay: 0.52, vol: 0.28 }]);
+    },
+    loss: () => {
+      playNoise(0, 0.40, 0.18, 180);
+      playTones([{ freq: 200, dur: 0.55, delay: 0, type: "sawtooth", vol: 0.20, freqEnd: 50 }]);
+    },
+  },
+
   // 🔢 Keno — building beeps + fanfare win / short flat buzz loss
   keno: {
     win: () => {

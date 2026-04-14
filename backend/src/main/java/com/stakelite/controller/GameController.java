@@ -76,4 +76,16 @@ public class GameController {
                                                   @Valid @RequestBody BetRequest request) {
         return ResponseEntity.ok(gameService.playKeno(user.getUsername(), request));
     }
+
+    @PostMapping("/blackjack")
+    public ResponseEntity<BetResponse> playBlackjack(@AuthenticationPrincipal UserDetails user,
+                                                      @Valid @RequestBody BetRequest request) {
+        return ResponseEntity.ok(gameService.playBlackjack(user.getUsername(), request));
+    }
+
+    @PostMapping("/tower")
+    public ResponseEntity<BetResponse> playTower(@AuthenticationPrincipal UserDetails user,
+                                                  @Valid @RequestBody BetRequest request) {
+        return ResponseEntity.ok(gameService.playTower(user.getUsername(), request));
+    }
 }

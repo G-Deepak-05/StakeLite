@@ -11,27 +11,29 @@ import { formatCoins } from "@/lib/utils";
 import { Transaction } from "@/types";
 
 const GAMES = [
-  { href: "/games/dice",     icon: "🎲", name: "Dice",      desc: "Roll over or under",      accent: "#38bdf8", bg: "rgba(56,189,248,0.07)",   badge: "Classic"   },
-  { href: "/games/crash",    icon: "🚀", name: "Crash",     desc: "Cash out before crash",    accent: "#fb923c", bg: "rgba(251,146,60,0.07)",   badge: "Popular"   },
-  { href: "/games/coinflip", icon: "🪙", name: "Coin Flip", desc: "50/50 · 1.98×",            accent: "#fbbf24", bg: "rgba(251,191,36,0.07)",   badge: "Quick"     },
-  { href: "/games/slots",    icon: "🎰", name: "Slots",     desc: "Match 3, win big",          accent: "#a78bfa", bg: "rgba(167,139,250,0.07)",  badge: "50× max"   },
-  { href: "/games/roulette", icon: "🎡", name: "Roulette",  desc: "Red, black or green",       accent: "#f87171", bg: "rgba(248,113,113,0.07)",  badge: "14× green" },
-  { href: "/games/mines",    icon: "💣", name: "Mines",     desc: "Navigate safe tiles",       accent: "#34d399", bg: "rgba(52,211,153,0.07)",   badge: "Strategy"  },
-  { href: "/games/plinko",   icon: "🎯", name: "Plinko",    desc: "Drop & multiply",           accent: "#f472b6", bg: "rgba(244,114,182,0.07)",  badge: "29× max"   },
-  { href: "/games/wheel",    icon: "🎠", name: "Wheel",     desc: "Spin for up to 19.8×",      accent: "#c084fc", bg: "rgba(192,132,252,0.07)",  badge: "New"       },
-  { href: "/games/hilo",     icon: "🃏", name: "HiLo",      desc: "Higher or lower?",          accent: "#22d3ee", bg: "rgba(34,211,238,0.07)",   badge: "New"       },
-  { href: "/games/keno",     icon: "🔢", name: "Keno",      desc: "Pick 5, win up to 500×",    accent: "#fb7185", bg: "rgba(251,113,133,0.07)",  badge: "New"       },
+  { href: "/games/dice", icon: "🎲", name: "Dice", desc: "Roll over or under", accent: "#38bdf8", bg: "rgba(56,189,248,0.07)", badge: "Classic" },
+  { href: "/games/crash", icon: "🚀", name: "Crash", desc: "Cash out before crash", accent: "#fb923c", bg: "rgba(251,146,60,0.07)", badge: "Popular" },
+  { href: "/games/coinflip", icon: "🪙", name: "Coin Flip", desc: "50/50 · 1.98×", accent: "#fbbf24", bg: "rgba(251,191,36,0.07)", badge: "Quick" },
+  { href: "/games/slots", icon: "🎰", name: "Slots", desc: "Match 3, win big", accent: "#a78bfa", bg: "rgba(167,139,250,0.07)", badge: "50× max" },
+  { href: "/games/roulette", icon: "🎡", name: "Roulette", desc: "Red, black or green", accent: "#f87171", bg: "rgba(248,113,113,0.07)", badge: "14× green" },
+  { href: "/games/mines", icon: "💣", name: "Mines", desc: "Navigate safe tiles", accent: "#34d399", bg: "rgba(52,211,153,0.07)", badge: "Strategy" },
+  { href: "/games/plinko", icon: "🎯", name: "Plinko", desc: "Drop & multiply", accent: "#f472b6", bg: "rgba(244,114,182,0.07)", badge: "29× max" },
+  { href: "/games/wheel", icon: "🎠", name: "Wheel", desc: "Spin for up to 19.8×", accent: "#c084fc", bg: "rgba(192,132,252,0.07)", badge: "New" },
+  { href: "/games/hilo", icon: "🃏", name: "HiLo", desc: "Higher or lower?", accent: "#22d3ee", bg: "rgba(34,211,238,0.07)", badge: "New" },
+  { href: "/games/keno", icon: "🔢", name: "Keno", desc: "Pick 5, win up to 500×", accent: "#fb7185", bg: "rgba(251,113,133,0.07)", badge: "New" },
+  { href: "/games/blackjack", icon: "♠", name: "Blackjack", desc: "Beat the dealer to 21", accent: "#e2e8f0", bg: "rgba(226,232,240,0.05)", badge: "2.4× BJ" },
+  { href: "/games/tower", icon: "🗼", name: "Tower", desc: "Climb higher, risk more", accent: "#4ade80", bg: "rgba(74,222,128,0.07)", badge: "24× max" },
 ];
 
 const TX_ICON: Record<string, string> = {
-  BET:          "↓",
-  WIN:          "↑",
+  BET: "↓",
+  WIN: "↑",
   DAILY_REWARD: "✨",
   SIGNUP_BONUS: "🎁",
 };
 const TX_COLOR: Record<string, string> = {
-  BET:          "text-red-400",
-  WIN:          "text-brand-400",
+  BET: "text-red-400",
+  WIN: "text-brand-400",
   DAILY_REWARD: "text-gold-400",
   SIGNUP_BONUS: "text-brand-400",
 };
@@ -48,7 +50,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user) { router.replace("/"); return; }
-    getTransactions().then(setTransactions).catch(() => {});
+    getTransactions().then(setTransactions).catch(() => { });
   }, [user, router]);
 
   const handleDailyReward = async () => {
@@ -96,8 +98,8 @@ export default function DashboardPage() {
 
   if (!user) return null;
 
-  const wins  = transactions.filter(t => t.type === "WIN").length;
-  const bets  = transactions.filter(t => t.type === "BET").length;
+  const wins = transactions.filter(t => t.type === "WIN").length;
+  const bets = transactions.filter(t => t.type === "BET").length;
   const winRate = bets > 0 ? Math.round((wins / bets) * 100) : 0;
 
   return (
@@ -160,7 +162,7 @@ export default function DashboardPage() {
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold font-display text-white">Games</h2>
-            <span className="text-xs text-gray-600">10 available</span>
+            <span className="text-xs text-gray-600">12 available</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {GAMES.map((g) => (
@@ -187,27 +189,19 @@ export default function DashboardPage() {
                 <div className="text-xs text-gray-500">{g.desc}</div>
               </Link>
             ))}
-            
-            {/* Coming Soon */}
-            {[
-              { name: "Blackjack", icon: "♠️", desc: "Beat the dealer to 21" },
-              { name: "Tower", icon: "🗼", desc: "Climb higher, risk more" }
-            ].map((g) => (
-              <div
-                key={g.name}
-                className="border border-[rgba(255,255,255,0.04)] rounded-2xl p-6 relative opacity-50 grayscale transition-all duration-300 pointer-events-none"
-                style={{ background: `linear-gradient(145deg, rgba(255,255,255,0.02) 0%, #0d1425 60%)` }}
-              >
-                <div className="absolute top-4 right-4 w-2 h-2 rounded-full opacity-30 bg-gray-500" />
-                <div className="text-4xl mb-4 opacity-70">{g.icon}</div>
-                <div className="font-bold text-gray-400 mb-1.5 text-sm flex items-center gap-2">
-                  {g.name}
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase border border-gray-600/30 text-gray-400" style={{ background: "rgba(255,255,255,0.05)" }}>Soon</span>
-                </div>
-                <div className="text-xs text-gray-600">{g.desc}</div>
-              </div>
-            ))}
-            
+
+          </div>
+
+          {/* More games banner */}
+          <div
+            className="mt-4 rounded-xl px-5 py-4 flex items-center justify-center gap-3"
+            style={{
+              background: "linear-gradient(135deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.01) 100%)",
+              border: "1px dashed rgba(255,255,255,0.08)",
+            }}
+          >
+            <span className="text-lg">✨</span>
+            <p className="text-sm text-gray-500 font-medium">More games coming soon — check back later!</p>
           </div>
         </div>
 

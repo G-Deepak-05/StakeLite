@@ -43,4 +43,13 @@ public class BetResponse {
     // Keno
     private List<Integer> kenoDrawn;  // 5 drawn numbers from 1-20
     private Integer kenoMatches;      // number of player picks that matched
+
+    // Blackjack: 10 card values (1-13) in order:
+    // [p0,p1,d0,d1,hit0,hit1,hit2,dhit0,dhit1,dhit2]
+    private List<Integer> blackjackCards;
+
+    // Tower: 8-floor climb, 3 tiles per floor, 1 bomb per floor
+    private List<Integer> towerBombPositions;  // bomb tile index (0-2) per floor
+    private List<Integer> towerPlayerPicks;    // player tile index (0-2) per floor
+    private Integer towerFloorsCleared;        // how many floors were safely passed (0-8)
 }

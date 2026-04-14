@@ -52,6 +52,6 @@ public class Bet {
     private Instant createdAt;
 
     public enum GameType {
-        DICE, CRASH, COINFLIP, ROULETTE, SLOTS, MINES, PLINKO, WHEEL, HILO, KENO
+        DICE, CRASH, COINFLIP, ROULETTE, SLOTS, MINES, PLINKO, WHEEL, HILO, KENO, BLACKJACK, TOWER
     }
 }

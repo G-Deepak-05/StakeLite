@@ -120,6 +120,100 @@ export function guestHiLo(betAmount: number, balance: number, currentCard: numbe
   return base({ result: win ? "win" : "lose", payout, newBalance: balance - betAmount + payout, rolledValue: nextCard, multiplier: win ? multiplier : 0, hiloNextCard: nextCard });
 }
 
+// Blackjack: basic-strategy auto-play with 10 pre-generated cards (1-13)
+// Layout: [p0,p1,d0,d1,hit0,hit1,hit2,dhit0,dhit1,dhit2]
+// Payout: blackjack=2.4×, win=1.98×, push=1.0×, lose=0
+function bjHandValue(cards: number[]): number {
+  let total = 0, aces = 0;
+  for (const c of cards) {
+    if (c === 1) { aces++; total += 11; }
+    else if (c >= 11) total += 10;
+    else total += c;
+  }
+  while (total > 21 && aces > 0) { total -= 10; aces--; }
+  return total;
+}
+
+export function guestBlackjack(betAmount: number, balance: number): BetResponse {
+  const cards: number[] = Array.from({ length: 10 }, () => Math.floor(Math.random() * 13) + 1);
+
+  const playerHand = [cards[0], cards[1]];
+  const dealerHand = [cards[2], cards[3]];
+
+  // Player basic strategy: hit if < 17
+  let hitIdx = 4;
+  while (bjHandValue(playerHand) < 17 && hitIdx < 7) playerHand.push(cards[hitIdx++]);
+
+  const playerValue = bjHandValue(playerHand);
+  const playerBust = playerValue > 21;
+  const playerBlackjack = playerHand.length === 2 && playerValue === 21;
+
+  let won = false;
+  let multiplier = 0;
+  let payout = 0;
+
+  if (!playerBust) {
+    let dHitIdx = 7;
+    while (bjHandValue(dealerHand) < 17 && dHitIdx < 10) dealerHand.push(cards[dHitIdx++]);
+    const dealerValue = bjHandValue(dealerHand);
+
+    if (dealerValue > 21 || playerValue > dealerValue) {
+      won = true;
+      multiplier = playerBlackjack ? 2.4 : 1.98;
+    } else if (playerValue === dealerValue) {
+      won = true;
+      multiplier = 1.0; // push
+    }
+  }
+
+  payout = won ? betAmount * multiplier : 0;
+  return base({
+    result: won ? "win" : "lose",
+    payout,
+    newBalance: balance - betAmount + payout,
+    rolledValue: playerValue,
+    multiplier: won ? multiplier : 0,
+    blackjackCards: cards,
+  });
+}
+
+// Tower: 8 floors, 3 tiles each, 1 bomb per floor
+// floorsCleared = floors where player pick ≠ bomb position
+// Multipliers: 0.99 × (1.5)^n
+const TOWER_MULTS_SIM = [0, 1.49, 2.22, 3.30, 4.92, 7.33, 10.92, 16.27, 24.24];
+
+export function guestTower(betAmount: number, balance: number): BetResponse {
+  const floors = 8;
+  const towerBombPositions: number[] = [];
+  const towerPlayerPicks: number[] = [];
+
+  for (let i = 0; i < floors; i++) {
+    towerBombPositions.push(Math.floor(Math.random() * 3));
+    towerPlayerPicks.push(Math.floor(Math.random() * 3));
+  }
+
+  let towerFloorsCleared = 0;
+  for (let i = 0; i < floors; i++) {
+    if (towerPlayerPicks[i] === towerBombPositions[i]) break;
+    towerFloorsCleared++;
+  }
+
+  const won = towerFloorsCleared > 0;
+  const multiplier = towerFloorsCleared < TOWER_MULTS_SIM.length ? TOWER_MULTS_SIM[towerFloorsCleared] : 0;
+  const payout = won ? betAmount * multiplier : 0;
+
+  return base({
+    result: won ? "win" : "lose",
+    payout,
+    newBalance: balance - betAmount + payout,
+    rolledValue: towerFloorsCleared,
+    multiplier: won ? multiplier : 0,
+    towerBombPositions,
+    towerPlayerPicks,
+    towerFloorsCleared,
+  });
+}
+
 // Keno: pick 5 from 1-20, draw 5 — payouts: 2→1.5×, 3→5×, 4→40×, 5→500×
 const KENO_PAYOUTS = [0, 0, 1.5, 5, 40, 500];
 export function guestKeno(betAmount: number, balance: number, picks: number[]): BetResponse {

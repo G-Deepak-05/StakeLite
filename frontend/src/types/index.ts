@@ -31,6 +31,13 @@ export interface BetResponse {
   // Keno
   kenoDrawn?: number[];
   kenoMatches?: number;
+  // Blackjack: 10 card values 1-13
+  // layout: [p0,p1,d0,d1,hit0,hit1,hit2,dhit0,dhit1,dhit2]
+  blackjackCards?: number[];
+  // Tower: 8-floor climb, 3 tiles each, 1 bomb per floor
+  towerBombPositions?: number[];
+  towerPlayerPicks?: number[];
+  towerFloorsCleared?: number;
 }
 
 export interface LeaderboardEntry {

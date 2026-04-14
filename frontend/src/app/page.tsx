@@ -7,23 +7,25 @@ import { useEffect } from "react";
 import Navbar from "@/components/Navbar";
 
 const GAMES = [
-  { icon: "🎲", name: "Dice",      desc: "Roll over or under your target",    href: "/games/dice",     accent: "#38bdf8", bg: "rgba(56,189,248,0.07)" },
-  { icon: "🚀", name: "Crash",     desc: "Cash out before the rocket crashes", href: "/games/crash",    accent: "#fb923c", bg: "rgba(251,146,60,0.07)" },
-  { icon: "🪙", name: "Coin Flip", desc: "50/50 chance · 1.98× payout",       href: "/games/coinflip", accent: "#fbbf24", bg: "rgba(251,191,36,0.07)" },
-  { icon: "🎰", name: "Slots",     desc: "Match 3 reels for big wins",         href: "/games/slots",    accent: "#a78bfa", bg: "rgba(167,139,250,0.07)" },
-  { icon: "🎡", name: "Roulette",  desc: "Red, black, or green — your call",   href: "/games/roulette", accent: "#f87171", bg: "rgba(248,113,113,0.07)" },
-  { icon: "💣", name: "Mines",     desc: "Navigate safe tiles, multiply up",   href: "/games/mines",    accent: "#34d399", bg: "rgba(52,211,153,0.07)" },
-  { icon: "🎯", name: "Plinko",    desc: "Drop the ball, watch it multiply",   href: "/games/plinko",   accent: "#f472b6", bg: "rgba(244,114,182,0.07)" },
-  { icon: "🎠", name: "Wheel",     desc: "Spin for up to 19.8× — pick a color", href: "/games/wheel",  accent: "#c084fc", bg: "rgba(192,132,252,0.07)" },
-  { icon: "🃏", name: "HiLo",      desc: "Higher or lower? Variable odds",    href: "/games/hilo",     accent: "#22d3ee", bg: "rgba(34,211,238,0.07)" },
-  { icon: "🔢", name: "Keno",      desc: "Pick 5 numbers, win up to 500×",    href: "/games/keno",     accent: "#fb7185", bg: "rgba(251,113,133,0.07)" },
+  { icon: "🎲", name: "Dice", desc: "Roll over or under your target", href: "/games/dice", accent: "#38bdf8", bg: "rgba(56,189,248,0.07)" },
+  { icon: "🚀", name: "Crash", desc: "Cash out before the rocket crashes", href: "/games/crash", accent: "#fb923c", bg: "rgba(251,146,60,0.07)" },
+  { icon: "🪙", name: "Coin Flip", desc: "50/50 chance · 1.98× payout", href: "/games/coinflip", accent: "#fbbf24", bg: "rgba(251,191,36,0.07)" },
+  { icon: "🎰", name: "Slots", desc: "Match 3 reels for big wins", href: "/games/slots", accent: "#a78bfa", bg: "rgba(167,139,250,0.07)" },
+  { icon: "🎡", name: "Roulette", desc: "Red, black, or green — your call", href: "/games/roulette", accent: "#f87171", bg: "rgba(248,113,113,0.07)" },
+  { icon: "💣", name: "Mines", desc: "Navigate safe tiles, multiply up", href: "/games/mines", accent: "#34d399", bg: "rgba(52,211,153,0.07)" },
+  { icon: "🎯", name: "Plinko", desc: "Drop the ball, watch it multiply", href: "/games/plinko", accent: "#f472b6", bg: "rgba(244,114,182,0.07)" },
+  { icon: "🎠", name: "Wheel", desc: "Spin for up to 19.8× — pick a color", href: "/games/wheel", accent: "#c084fc", bg: "rgba(192,132,252,0.07)" },
+  { icon: "🃏", name: "HiLo", desc: "Higher or lower? Variable odds", href: "/games/hilo", accent: "#22d3ee", bg: "rgba(34,211,238,0.07)" },
+  { icon: "🔢", name: "Keno", desc: "Pick 5 numbers, win up to 500×", href: "/games/keno", accent: "#fb7185", bg: "rgba(251,113,133,0.07)" },
+  { icon: "♠", name: "Blackjack", desc: "Beat the dealer to 21 · 2.4× BJ", href: "/games/blackjack", accent: "#e2e8f0", bg: "rgba(226,232,240,0.05)" },
+  { icon: "🗼", name: "Tower", desc: "Climb higher, risk more · 24× max", href: "/games/tower", accent: "#4ade80", bg: "rgba(74,222,128,0.07)" },
 ];
 
 const STATS = [
-  { label: "Games",         value: "10",     icon: "🎮" },
-  { label: "Starting Coins",value: "1,000",  icon: "🪙" },
-  { label: "Daily Reward",  value: "+100",   icon: "✨" },
-  { label: "House Edge",    value: "1%",     icon: "🔐" },
+  { label: "Games", value: "12", icon: "🎮" },
+  { label: "Starting Coins", value: "1,000", icon: "🪙" },
+  { label: "Daily Reward", value: "+100", icon: "✨" },
+  { label: "House Edge", value: "1%", icon: "🔐" },
 ];
 
 export default function HomePage() {
@@ -71,7 +73,7 @@ export default function HomePage() {
         </h1>
 
         <p className="text-gray-400 text-lg sm:text-xl max-w-2xl mx-auto mb-12 leading-relaxed">
-          Play 10 provably fair casino games with virtual coins.
+          Play 12 provably fair casino games with virtual coins.
           Start with{" "}
           <span className="text-white font-semibold">1,000 free coins</span>{" "}
           — no signup required.
@@ -131,25 +133,17 @@ export default function HomePage() {
             </Link>
           ))}
 
-          {/* Coming Soon */}
-          {[
-            { name: "Blackjack", icon: "♠️", desc: "Beat the dealer to 21" },
-            { name: "Tower", icon: "🗼", desc: "Climb higher, risk more" }
-          ].map((g) => (
-            <div
-              key={g.name}
-              className="border border-[rgba(255,255,255,0.04)] rounded-2xl p-6 relative opacity-50 grayscale transition-all duration-300 pointer-events-none"
-              style={{ background: `linear-gradient(145deg, rgba(255,255,255,0.02) 0%, #0d1425 60%)` }}
-            >
-              <div className="absolute top-4 right-4 w-2 h-2 rounded-full opacity-30 bg-gray-500" />
-              <div className="text-4xl mb-4 opacity-70">{g.icon}</div>
-              <div className="font-bold text-gray-400 mb-1.5 text-sm flex items-center gap-2">
-                {g.name}
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase border border-gray-600/30 text-gray-400" style={{ background: "rgba(255,255,255,0.05)" }}>Soon</span>
-              </div>
-              <div className="text-xs text-gray-600 leading-relaxed">{g.desc}</div>
-            </div>
-          ))}
+          {/* More games coming soon */}
+          <div
+            className="col-span-2 sm:col-span-3 lg:col-span-4 mt-2 rounded-xl px-5 py-4 flex items-center justify-center gap-3"
+            style={{
+              background: "linear-gradient(135deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.01) 100%)",
+              border: "1px dashed rgba(255,255,255,0.08)",
+            }}
+          >
+            <span className="text-lg">✨</span>
+            <p className="text-sm text-gray-500 font-medium">More games coming soon — check back later!</p>
+          </div>
 
         </div>
       </section>
