@@ -44,6 +44,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneric(Exception ex) {
-        return ResponseEntity.internalServerError().body(Map.of("error", "An unexpected error occurred"));
+        ex.printStackTrace();
+        return ResponseEntity.internalServerError().body(Map.of("error", "An unexpected error occurred: " + ex.getMessage()));
     }
 }
