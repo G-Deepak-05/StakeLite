@@ -3,7 +3,7 @@ server:
 
 spring:
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://dpg-d7etaqflk1mc73c1cp4g-a:5432/stakelite_db_who6}
+    url: ${DATABASE_URL:jdbc:postgresql://dpg-d7etaqflk1mc73c1cp4g-a.oregon-postgres.render.com:5432/stakelite_db_who6}
     username: ${DATABASE_USERNAME:stakelite_db_who6_user}
     password: ${DATABASE_PASSWORD:awKGjcDCP8NaykPvwvncozZE1fRwEB8z}
     hikari:
