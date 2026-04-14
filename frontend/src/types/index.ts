@@ -24,6 +24,13 @@ export interface BetResponse {
   // Plinko
   plinkoSlot?: number;
   plinkoPath?: string[];
+  // Wheel
+  wheelSegment?: number;
+  // HiLo
+  hiloNextCard?: number;
+  // Keno
+  kenoDrawn?: number[];
+  kenoMatches?: number;
 }
 
 export interface LeaderboardEntry {

@@ -34,4 +34,14 @@ public class BetRequest {
 
     // Plinko: risk level "low", "medium", "high"
     private String plinkoRisk;
+
+    // Wheel: "silver", "blue", "green", "yellow", "red"
+    private String wheelPick;
+
+    // HiLo: current card value (1-13) and guess ("higher"/"lower")
+    private Integer hiloCurrentCard;
+    private String hiloGuess;
+
+    // Keno: exactly 5 numbers from 1-20
+    private java.util.List<Integer> kenoNumbers;
 }

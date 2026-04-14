@@ -15,4 +15,8 @@ public interface BetRepository extends JpaRepository<Bet, UUID> {
 
     @Query("SELECT COUNT(b) FROM Bet b WHERE b.user = :user")
     long countByUser(User user);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM Bet b WHERE b.user = :user")
+    void deleteAllByUser(@org.springframework.data.repository.query.Param("user") User user);
 }

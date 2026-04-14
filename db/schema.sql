@@ -18,7 +18,7 @@ CREATE INDEX IF NOT EXISTS idx_users_balance ON users (balance DESC);
 CREATE TABLE IF NOT EXISTS bets (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    game             VARCHAR(20) NOT NULL CHECK (game IN ('DICE', 'CRASH', 'COINFLIP', 'ROULETTE', 'SLOTS', 'MINES', 'PLINKO')),
+    game             VARCHAR(20) NOT NULL CHECK (game IN ('DICE', 'CRASH', 'COINFLIP', 'ROULETTE', 'SLOTS', 'MINES', 'PLINKO', 'WHEEL', 'HILO', 'KENO')),
     bet_amount       NUMERIC(18, 2) NOT NULL,
     result           VARCHAR(10) NOT NULL CHECK (result IN ('win', 'lose')),
     payout           NUMERIC(18, 2) NOT NULL,

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/context/AuthContext";
 import { playSlots } from "@/lib/api";
-import { generateClientSeed, formatCoins } from "@/lib/utils";
+import { guestSlots } from "@/lib/guest-sim";
+import { generateClientSeed, formatCoins, extractApiError } from "@/lib/utils";
+import { SOUNDS } from "@/lib/sounds";
 import { BetResponse } from "@/types";
 
 const SYMBOL_EMOJI: Record<string, string> = {
@@ -23,8 +25,8 @@ const PAYOUTS: Record<string, number> = {
 };
 
 export default function SlotsPage() {
-  const { user, updateBalance } = useAuth();
-  const router = useRouter();
+  const { user, updateBalance, guestBalance, updateGuestBalance } = useAuth();
+  const balance = user ? user.balance : guestBalance;
 
   const [betAmount, setBetAmount] = useState(10);
   const [loading, setLoading] = useState(false);
@@ -32,31 +34,30 @@ export default function SlotsPage() {
   const [reels, setReels] = useState(["🎰", "🎰", "🎰"]);
   const [result, setResult] = useState<BetResponse | null>(null);
 
-  if (!user) { router.replace("/auth/login"); return null; }
-
   const handleSpin = async () => {
-    if (betAmount > user.balance) { toast.error("Insufficient balance"); return; }
+    if (betAmount > balance) { toast.error("Insufficient balance"); return; }
     setLoading(true); setSpinning(true); setResult(null);
     setReels(["❓", "❓", "❓"]);
     try {
-      const data: BetResponse = await playSlots(betAmount, generateClientSeed());
+      const data: BetResponse = user
+        ? await playSlots(betAmount, generateClientSeed())
+        : guestSlots(betAmount, balance);
       const emojis = (data.slotReels ?? []).map((s: string) => SYMBOL_EMOJI[s] ?? "❓");
 
-      // Animate reels sequentially
       setTimeout(() => setReels([emojis[0], "❓", "❓"]), 400);
       setTimeout(() => setReels([emojis[0], emojis[1], "❓"]), 800);
       setTimeout(() => {
         setReels(emojis);
         setResult(data);
-        updateBalance(data.newBalance);
+        user ? updateBalance(data.newBalance) : updateGuestBalance(data.newBalance);
         setSpinning(false);
-        if (data.result === "win") toast.success(`JACKPOT! Won ${formatCoins(data.payout)} coins 🎉`);
-        else toast.error("No match — spin again!");
+        if (data.result === "win") { toast.success(`JACKPOT! Won ${formatCoins(data.payout)} coins 🎉`); SOUNDS.slots.win(); }
+        else { toast.error("No match — spin again!"); SOUNDS.slots.loss(); }
       }, 1200);
     } catch (err: unknown) {
       setSpinning(false);
       setReels(["🎰", "🎰", "🎰"]);
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error || "Error");
+      toast.error(extractApiError(err));
     } finally {
       setLoading(false);
     }
@@ -68,9 +69,15 @@ export default function SlotsPage() {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold mb-6">🎰 Slots</h1>
+        <h1 className="text-2xl font-bold mb-4">🎰 Slots</h1>
 
-        {/* Reel display */}
+        {!user && (
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-4 py-2.5 text-sm text-yellow-400 mb-6 flex justify-between items-center">
+            <span>Playing as guest · {formatCoins(balance)} coins</span>
+            <Link href="/auth/register" className="underline font-semibold">Sign up to save progress →</Link>
+          </div>
+        )}
+
         <div className={`card mb-6 text-center py-8 transition-all ${isWin && !spinning ? "win-pulse game-result-win" : ""}`}>
           <div className="flex justify-center gap-4 mb-4">
             {reels.map((r, i) => (
@@ -86,12 +93,9 @@ export default function SlotsPage() {
               {isWin ? `${result.multiplier}× — ${formatCoins(result.payout)} coins!` : "No match"}
             </div>
           )}
-          {!result && !spinning && (
-            <p className="text-gray-500 text-sm">Match 3 to win</p>
-          )}
+          {!result && !spinning && <p className="text-gray-500 text-sm">Match 3 to win</p>}
         </div>
 
-        {/* Paytable */}
         <div className="card mb-6">
           <p className="text-sm font-semibold text-gray-400 mb-3">Paytable (3 of a kind)</p>
           <div className="grid grid-cols-3 gap-2">
@@ -108,10 +112,10 @@ export default function SlotsPage() {
           <div>
             <label className="label">Bet Amount</label>
             <div className="flex gap-2">
-              <input type="number" className="input" min={1} max={user.balance}
+              <input type="number" className="input" min={1} max={balance}
                 value={betAmount} onChange={(e) => setBetAmount(Number(e.target.value))} />
               <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.floor(betAmount / 2))}>½</button>
-              <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.min(betAmount * 2, user.balance))}>2×</button>
+              <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.min(betAmount * 2, balance))}>2×</button>
             </div>
           </div>
 
@@ -127,7 +131,7 @@ export default function SlotsPage() {
           </button>
         </div>
 
-        {result && !spinning && (
+        {result && !spinning && result.serverSeedHash !== "guest-mode" && (
           <details className="mt-4 text-xs text-gray-500 card">
             <summary className="cursor-pointer text-gray-400">Provably Fair</summary>
             <div className="mt-2 space-y-1 font-mono break-all">

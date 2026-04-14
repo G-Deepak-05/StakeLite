@@ -1,39 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/context/AuthContext";
 import { playMines } from "@/lib/api";
-import { generateClientSeed, formatCoins } from "@/lib/utils";
+import { guestMines } from "@/lib/guest-sim";
+import { generateClientSeed, formatCoins, extractApiError } from "@/lib/utils";
+import { SOUNDS } from "@/lib/sounds";
 import { BetResponse } from "@/types";
 
 export default function MinesPage() {
-  const { user, updateBalance } = useAuth();
-  const router = useRouter();
+  const { user, updateBalance, guestBalance, updateGuestBalance } = useAuth();
+  const balance = user ? user.balance : guestBalance;
 
   const [betAmount, setBetAmount] = useState(10);
   const [mineCount, setMineCount] = useState(3);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<BetResponse | null>(null);
 
-  if (!user) { router.replace("/auth/login"); return null; }
-
   const safe = 25 - mineCount;
   const estimatedMult = (Math.pow(25 / safe, safe / 5) * 0.99).toFixed(2);
 
   const handleBet = async () => {
-    if (betAmount > user.balance) { toast.error("Insufficient balance"); return; }
+    if (betAmount > balance) { toast.error("Insufficient balance"); return; }
     setLoading(true); setResult(null);
     try {
-      const data: BetResponse = await playMines(betAmount, generateClientSeed(), mineCount);
+      const data: BetResponse = user
+        ? await playMines(betAmount, generateClientSeed(), mineCount)
+        : guestMines(betAmount, balance, mineCount);
       setResult(data);
-      updateBalance(data.newBalance);
-      if (data.result === "win") toast.success(`Safe! Won ${formatCoins(data.payout)} coins 🎉`);
-      else toast.error("💥 Hit a mine!");
+      user ? updateBalance(data.newBalance) : updateGuestBalance(data.newBalance);
+      if (data.result === "win") { toast.success(`Safe! Won ${formatCoins(data.payout)} coins 🎉`); SOUNDS.mines.win(); }
+      else { toast.error("💥 Hit a mine!"); SOUNDS.mines.loss(); }
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error || "Error");
+      toast.error(extractApiError(err));
     } finally {
       setLoading(false);
     }
@@ -45,9 +47,15 @@ export default function MinesPage() {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold mb-6">💣 Mines</h1>
+        <h1 className="text-2xl font-bold mb-4">💣 Mines</h1>
 
-        {/* Grid */}
+        {!user && (
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-4 py-2.5 text-sm text-yellow-400 mb-6 flex justify-between items-center">
+            <span>Playing as guest · {formatCoins(balance)} coins</span>
+            <Link href="/auth/register" className="underline font-semibold">Sign up to save progress →</Link>
+          </div>
+        )}
+
         <div className="card mb-6">
           <div className="grid grid-cols-5 gap-2">
             {Array.from({ length: 25 }, (_, i) => {
@@ -84,10 +92,10 @@ export default function MinesPage() {
           <div>
             <label className="label">Bet Amount</label>
             <div className="flex gap-2">
-              <input type="number" className="input" min={1} max={user.balance}
+              <input type="number" className="input" min={1} max={balance}
                 value={betAmount} onChange={(e) => setBetAmount(Number(e.target.value))} />
               <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.floor(betAmount / 2))}>½</button>
-              <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.min(betAmount * 2, user.balance))}>2×</button>
+              <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.min(betAmount * 2, balance))}>2×</button>
             </div>
           </div>
 
@@ -117,14 +125,16 @@ export default function MinesPage() {
             <div className={`text-3xl font-black mb-1 ${result.result === "win" ? "text-brand-400" : "text-red-400"}`}>
               {result.result === "win" ? `💎 Safe! +${formatCoins(result.payout)} coins` : "💥 Boom! Mine hit"}
             </div>
-            <details className="text-xs text-gray-500 text-left mt-4">
-              <summary className="cursor-pointer text-gray-400">Provably Fair</summary>
-              <div className="mt-2 space-y-1 font-mono break-all">
-                <div>Server hash: {result.serverSeedHash}</div>
-                <div>Client seed: {result.clientSeed}</div>
-                <div>Nonce: {result.nonce}</div>
-              </div>
-            </details>
+            {result.serverSeedHash !== "guest-mode" && (
+              <details className="text-xs text-gray-500 text-left mt-4">
+                <summary className="cursor-pointer text-gray-400">Provably Fair</summary>
+                <div className="mt-2 space-y-1 font-mono break-all">
+                  <div>Server hash: {result.serverSeedHash}</div>
+                  <div>Client seed: {result.clientSeed}</div>
+                  <div>Nonce: {result.nonce}</div>
+                </div>
+              </details>
+            )}
           </div>
         )}
       </main>

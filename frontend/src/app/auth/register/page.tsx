@@ -45,8 +45,10 @@ function PasswordInput({ value, onChange, placeholder }: {
   );
 }
 
+const GUEST_DEFAULT = 1000;
+
 export default function RegisterPage() {
-  const { setUser } = useAuth();
+  const { setUser, guestBalance, clearGuestBalance } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ email: "", password: "", confirm: "" });
   const [loading, setLoading] = useState(false);
@@ -66,9 +68,14 @@ export default function RegisterPage() {
     if (!validate()) return;
     setLoading(true);
     try {
-      const data = await register(form.email, form.password);
+      const carried = guestBalance > GUEST_DEFAULT ? guestBalance : undefined;
+      const data = await register(form.email, form.password, carried);
       setUser({ email: data.email, balance: data.balance, token: data.token });
-      toast.success("Account created! You received 1,000 coins 🎉");
+      clearGuestBalance();
+      const msg = carried
+        ? `Account created! Your ${Math.round(carried).toLocaleString()} guest coins have been saved 🎉`
+        : "Account created! You received 1,000 coins 🎉";
+      toast.success(msg);
       router.push("/dashboard");
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
@@ -89,7 +96,11 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <p className="text-2xl font-bold text-white">Create your account</p>
-          <p className="text-gray-400 mt-1 text-sm">Get 1,000 free coins when you sign up</p>
+          <p className="text-gray-400 mt-1 text-sm">
+            {guestBalance > GUEST_DEFAULT
+              ? `Your guest progress (${Math.round(guestBalance).toLocaleString()} coins) will be saved`
+              : "Get 1,000 free coins when you sign up"}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="card space-y-5" autoComplete="off">

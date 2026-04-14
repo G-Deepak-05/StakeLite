@@ -4,72 +4,188 @@
 
 @layer base {
   body {
-    @apply bg-surface-900 text-white antialiased;
+    background-color: #070b14;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: white;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-  * {
-    @apply border-surface-700;
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display, system-ui);
+    letter-spacing: -0.025em;
   }
 }
 
 @layer components {
+  /* ── Buttons ── */
   .btn-primary {
-    @apply bg-brand-500 hover:bg-brand-600 active:bg-brand-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-brand-500/20;
+    @apply relative inline-flex items-center justify-center gap-2 font-semibold px-6 py-2.5 rounded-xl transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed select-none;
+    background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: white;
   }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    box-shadow: 0 6px 30px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active:not(:disabled) { transform: translateY(0); }
+
   .btn-secondary {
-    @apply bg-surface-700 hover:bg-surface-600 text-white font-medium px-6 py-2.5 rounded-lg transition-colors;
+    @apply inline-flex items-center justify-center gap-2 font-medium px-6 py-2.5 rounded-xl transition-all duration-150 select-none;
+    background: rgba(21, 30, 53, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
   }
+  .btn-secondary:hover {
+    background: rgba(30, 42, 69, 0.9);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: white;
+    transform: translateY(-1px);
+  }
+
   .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 font-semibold px-6 py-2.5 rounded-xl transition-all duration-150 disabled:opacity-50;
+    background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+    box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2);
+    color: white;
   }
+  .btn-danger:hover:not(:disabled) {
+    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.3);
+  }
+
+  /* ── Cards ── */
   .card {
-    @apply bg-surface-800 rounded-2xl border border-surface-700 p-6;
+    @apply relative rounded-2xl p-6 overflow-hidden;
+    background: linear-gradient(145deg, #0d1425 0%, #111929 100%);
+    border: 1px solid rgba(255, 255, 255, 0.065);
+    box-shadow: 0 4px 28px rgba(0, 0, 0, 0.35);
   }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 10%, rgba(16, 185, 129, 0.22) 50%, transparent 90%);
+    pointer-events: none;
+  }
+
   .card-hover {
-    @apply card hover:border-brand-500/50 hover:bg-surface-700/50 transition-all duration-200 cursor-pointer;
+    @apply relative rounded-2xl p-6 overflow-hidden cursor-pointer;
+    background: linear-gradient(145deg, #0d1425 0%, #111929 100%);
+    border: 1px solid rgba(255, 255, 255, 0.065);
+    box-shadow: 0 4px 28px rgba(0, 0, 0, 0.35);
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }
+  .card-hover::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 10%, rgba(16, 185, 129, 0.2) 50%, transparent 90%);
+    pointer-events: none;
+    transition: opacity 0.22s;
+  }
+  .card-hover:hover {
+    border-color: rgba(16, 185, 129, 0.22);
+    transform: translateY(-3px);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 28px rgba(16, 185, 129, 0.07);
+  }
+  .card-hover:hover::before {
+    background: linear-gradient(90deg, transparent 10%, rgba(16, 185, 129, 0.42) 50%, transparent 90%);
+  }
+
+  /* ── Form ── */
   .input {
-    @apply w-full bg-surface-700 border border-surface-600 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/30 transition-all;
+    @apply w-full rounded-xl px-4 py-3 text-white placeholder-gray-600 transition-all duration-150;
+    background: rgba(15, 21, 40, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    outline: none;
   }
+  .input:focus {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(15, 21, 40, 0.95);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.09);
+  }
+
   .label {
-    @apply block text-sm font-medium text-gray-400 mb-1.5;
+    @apply block text-sm font-medium text-gray-400 mb-2;
   }
+
+  /* ── Badges ── */
   .badge {
-    @apply inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full;
+    @apply inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full;
   }
   .badge-green {
-    @apply badge bg-brand-500/20 text-brand-500;
+    @apply badge;
+    background: rgba(16, 185, 129, 0.12);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.22);
   }
   .badge-red {
-    @apply badge bg-red-500/20 text-red-400;
+    @apply badge;
+    background: rgba(239, 68, 68, 0.1);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.2);
   }
+  .badge-gold {
+    @apply badge;
+    background: rgba(251, 191, 36, 0.1);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.2);
+  }
+  .badge-violet {
+    @apply badge;
+    background: rgba(139, 92, 246, 0.1);
+    color: #a78bfa;
+    border: 1px solid rgba(139, 92, 246, 0.2);
+  }
+
+  /* ── Misc ── */
   .stat-box {
-    @apply bg-surface-700 rounded-xl p-4 text-center;
+    @apply rounded-xl p-4 text-center;
+    background: rgba(15, 21, 40, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.05);
   }
   .game-result-win {
-    @apply border-brand-500 bg-brand-500/5;
+    border-color: rgba(16, 185, 129, 0.35) !important;
+    background: rgba(16, 185, 129, 0.05) !important;
   }
   .game-result-lose {
-    @apply border-red-500 bg-red-500/5;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    background: rgba(239, 68, 68, 0.05) !important;
   }
 }
 
 @layer utilities {
   .text-gradient {
-    @apply bg-gradient-to-r from-brand-500 to-emerald-400 bg-clip-text text-transparent;
+    background: linear-gradient(135deg, #34d399 0%, #a7f3d0 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
-  .glow-green {
-    box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+  .text-gradient-gold {
+    background: linear-gradient(135deg, #fbbf24 0%, #fde68a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
+  .glow-green   { box-shadow: 0 0 28px rgba(16, 185, 129, 0.45); }
+  .glow-gold    { box-shadow: 0 0 28px rgba(251, 191, 36, 0.35); }
+  .glow-violet  { box-shadow: 0 0 28px rgba(139, 92, 246, 0.35); }
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
 }
 
-/* Plinko ball animation */
+/* ── Game animations ── */
 @keyframes plinko-drop {
   0%   { transform: translateY(-20px); opacity: 0; }
   10%  { opacity: 1; }
@@ -77,16 +193,20 @@
 }
 .plinko-ball { animation: plinko-drop 0.6s ease-in forwards; }
 
-/* Slot reel spin */
 @keyframes reel-spin {
   0%   { transform: translateY(-100%); }
   100% { transform: translateY(0); }
 }
 .reel-spin { animation: reel-spin 0.4s ease-out forwards; }
 
-/* Pulse glow for win */
 @keyframes win-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
-  50%       { box-shadow: 0 0 0 12px rgba(34, 197, 94, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  50%       { box-shadow: 0 0 0 18px rgba(16, 185, 129, 0); }
 }
 .win-pulse { animation: win-pulse 1s ease-out 2; }
+
+@keyframes kf-fade-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: kf-fade-in 0.2s ease-out forwards; }

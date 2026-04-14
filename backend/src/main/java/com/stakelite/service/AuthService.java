@@ -36,10 +36,14 @@ public class AuthService {
             throw new IllegalArgumentException("Email already registered");
         }
 
+        int initialBalance = (request.getGuestBalance() != null && request.getGuestBalance() > startingBalance)
+                ? request.getGuestBalance()
+                : startingBalance;
+
         User user = User.builder()
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .balance(BigDecimal.valueOf(startingBalance))
+                .balance(BigDecimal.valueOf(initialBalance))
                 .build();
 
         user = userRepository.save(user);
@@ -48,7 +52,7 @@ public class AuthService {
         transactionRepository.save(Transaction.builder()
                 .user(user)
                 .type(Transaction.TransactionType.SIGNUP_BONUS)
-                .amount(BigDecimal.valueOf(startingBalance))
+                .amount(BigDecimal.valueOf(initialBalance))
                 .build());
 
         String token = jwtUtil.generateToken(user.getEmail());

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/context/AuthContext";
 import { playPlinko } from "@/lib/api";
-import { generateClientSeed, formatCoins } from "@/lib/utils";
+import { guestPlinko } from "@/lib/guest-sim";
+import { generateClientSeed, formatCoins, extractApiError } from "@/lib/utils";
+import { SOUNDS } from "@/lib/sounds";
 import { BetResponse } from "@/types";
 
 const MULTIPLIERS: Record<string, number[]> = {
@@ -25,8 +27,8 @@ function slotColor(mult: number): string {
 }
 
 export default function PlinkoPage() {
-  const { user, updateBalance } = useAuth();
-  const router = useRouter();
+  const { user, updateBalance, guestBalance, updateGuestBalance } = useAuth();
+  const balance = user ? user.balance : guestBalance;
 
   const [betAmount, setBetAmount] = useState(10);
   const [risk, setRisk] = useState<"low" | "medium" | "high">("low");
@@ -34,30 +36,31 @@ export default function PlinkoPage() {
   const [result, setResult] = useState<BetResponse | null>(null);
   const [animPath, setAnimPath] = useState<string[]>([]);
 
-  if (!user) { router.replace("/auth/login"); return null; }
-
   const mults = MULTIPLIERS[risk];
 
   const handleBet = async () => {
-    if (betAmount > user.balance) { toast.error("Insufficient balance"); return; }
+    if (betAmount > balance) { toast.error("Insufficient balance"); return; }
     setLoading(true); setResult(null); setAnimPath([]);
     try {
-      const data: BetResponse = await playPlinko(betAmount, generateClientSeed(), risk);
+      const data: BetResponse = user
+        ? await playPlinko(betAmount, generateClientSeed(), risk)
+        : guestPlinko(betAmount, balance, risk);
 
-      // Animate path row by row
       const path = data.plinkoPath ?? [];
       path.forEach((_, i) => {
         setTimeout(() => setAnimPath(path.slice(0, i + 1)), i * 150);
       });
 
       setTimeout(() => {
+        setAnimPath([]);          // ← unblock the button
         setResult(data);
-        updateBalance(data.newBalance);
-        if (data.result === "win") toast.success(`${data.multiplier}× — Won ${formatCoins(data.payout)}!`);
-        else toast.error(`${data.multiplier}× — Lost ${formatCoins(betAmount)}`);
+        user ? updateBalance(data.newBalance) : updateGuestBalance(data.newBalance);
+        if (data.result === "win") { toast.success(`${data.multiplier}× — Won ${formatCoins(data.payout)}!`); SOUNDS.plinko.win(); }
+        else { toast.error(`${data.multiplier}× — Lost ${formatCoins(betAmount)}`); SOUNDS.plinko.loss(); }
       }, path.length * 150 + 200);
     } catch (err: unknown) {
-      toast.error((err as { response?: { data?: { error?: string } } })?.response?.data?.error || "Error");
+      setAnimPath([]);
+      toast.error(extractApiError(err));
     } finally {
       setLoading(false);
     }
@@ -69,11 +72,16 @@ export default function PlinkoPage() {
     <div className="min-h-screen">
       <Navbar />
       <main className="max-w-xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold mb-6">🎯 Plinko</h1>
+        <h1 className="text-2xl font-bold mb-4">🎯 Plinko</h1>
 
-        {/* Board */}
+        {!user && (
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-4 py-2.5 text-sm text-yellow-400 mb-6 flex justify-between items-center">
+            <span>Playing as guest · {formatCoins(balance)} coins</span>
+            <Link href="/auth/register" className="underline font-semibold">Sign up to save progress →</Link>
+          </div>
+        )}
+
         <div className="card mb-6">
-          {/* Peg rows */}
           <div className="space-y-2 mb-4">
             {Array.from({ length: 8 }, (_, row) => (
               <div key={row} className="flex justify-center gap-3">
@@ -90,7 +98,6 @@ export default function PlinkoPage() {
             ))}
           </div>
 
-          {/* Slots */}
           <div className="flex gap-1 mt-2">
             {mults.map((m, i) => (
               <div key={i}
@@ -110,7 +117,6 @@ export default function PlinkoPage() {
         </div>
 
         <div className="card space-y-5">
-          {/* Risk */}
           <div>
             <label className="label">Risk</label>
             <div className="flex gap-2">
@@ -127,10 +133,10 @@ export default function PlinkoPage() {
           <div>
             <label className="label">Bet Amount</label>
             <div className="flex gap-2">
-              <input type="number" className="input" min={1} max={user.balance}
+              <input type="number" className="input" min={1} max={balance}
                 value={betAmount} onChange={(e) => setBetAmount(Number(e.target.value))} />
               <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.floor(betAmount / 2))}>½</button>
-              <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.min(betAmount * 2, user.balance))}>2×</button>
+              <button className="btn-secondary px-3" onClick={() => setBetAmount(Math.min(betAmount * 2, balance))}>2×</button>
             </div>
           </div>
 
@@ -152,14 +158,16 @@ export default function PlinkoPage() {
               {result.multiplier}× — {result.result === "win" ? `+${formatCoins(result.payout)}` : `-${formatCoins(betAmount)}`} coins
             </div>
             <p className="text-xs text-gray-500">Path: {result.plinkoPath?.join("") ?? ""} → Slot {(result.plinkoSlot ?? 0) + 1}</p>
-            <details className="text-xs text-gray-500 text-left mt-4">
-              <summary className="cursor-pointer text-gray-400">Provably Fair</summary>
-              <div className="mt-2 space-y-1 font-mono break-all">
-                <div>Server hash: {result.serverSeedHash}</div>
-                <div>Client seed: {result.clientSeed}</div>
-                <div>Nonce: {result.nonce}</div>
-              </div>
-            </details>
+            {result.serverSeedHash !== "guest-mode" && (
+              <details className="text-xs text-gray-500 text-left mt-4">
+                <summary className="cursor-pointer text-gray-400">Provably Fair</summary>
+                <div className="mt-2 space-y-1 font-mono break-all">
+                  <div>Server hash: {result.serverSeedHash}</div>
+                  <div>Client seed: {result.clientSeed}</div>
+                  <div>Nonce: {result.nonce}</div>
+                </div>
+              </details>
+            )}
           </div>
         )}
       </main>

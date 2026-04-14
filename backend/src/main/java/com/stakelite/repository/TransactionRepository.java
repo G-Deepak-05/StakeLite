@@ -11,4 +11,8 @@ import java.util.UUID;
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
 
     List<Transaction> findByUserOrderByCreatedAtDesc(User user, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("DELETE FROM Transaction t WHERE t.user = :user")
+    void deleteAllByUser(@org.springframework.data.repository.query.Param("user") User user);
 }

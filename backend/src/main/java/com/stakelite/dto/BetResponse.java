@@ -33,4 +33,14 @@ public class BetResponse {
     // Plinko
     private int plinkoSlot;          // 0-8, which slot ball landed in
     private List<String> plinkoPath; // "L" or "R" for each row
+
+    // Wheel
+    private Integer wheelSegment;    // 0-19, which segment the wheel landed on
+
+    // HiLo
+    private Integer hiloNextCard;    // 1-13, the revealed next card
+
+    // Keno
+    private List<Integer> kenoDrawn;  // 5 drawn numbers from 1-20
+    private Integer kenoMatches;      // number of player picks that matched
 }

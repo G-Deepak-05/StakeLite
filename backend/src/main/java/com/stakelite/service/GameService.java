@@ -17,7 +17,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -237,6 +240,114 @@ public class GameService {
 
         BetResponse base = processBet(user, request, Bet.GameType.PLINKO, serverSeed, nonce, won, payout, slot, multiplier);
         return base.toBuilder().plinkoSlot(slot).plinkoPath(path).build();
+    }
+
+    // ── Wheel ─────────────────────────────────────────────────────────────────
+    // 20 segments: 8 silver, 6 blue, 3 green, 2 yellow, 1 red
+    private static final String[] WHEEL_SEGMENTS = {
+        "silver","silver","silver","silver","silver","silver","silver","silver",
+        "blue","blue","blue","blue","blue","blue",
+        "green","green","green",
+        "yellow","yellow",
+        "red"
+    };
+    private static final Map<String, Double> WHEEL_PAYOUTS = Map.of(
+        "silver", 20.0 / 8,
+        "blue",   20.0 / 6,
+        "green",  20.0 / 3,
+        "yellow", 20.0 / 2,
+        "red",    20.0 / 1
+    );
+
+    @Transactional
+    public BetResponse playWheel(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        String pick = request.getWheelPick() != null ? request.getWheelPick().toLowerCase() : "silver";
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double rolled = fairnessService.roll(serverSeed, request.getClientSeed(), nonce);
+
+        int segment = (int) (rolled * 20);
+        String outcome = WHEEL_SEGMENTS[segment];
+        boolean won = outcome.equals(pick);
+
+        double rawMult = WHEEL_PAYOUTS.getOrDefault(pick, 0.0);
+        double multiplier = won ? rawMult * (1.0 - houseEdge) : 0.0;
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        BetResponse base = processBet(user, request, Bet.GameType.WHEEL, serverSeed, nonce, won, payout, segment, multiplier);
+        return base.toBuilder().wheelSegment(segment).build();
+    }
+
+    // ── HiLo ──────────────────────────────────────────────────────────────────
+    // Card values: 1 (Ace) through 13 (King). Player guesses higher or lower.
+    @Transactional
+    public BetResponse playHiLo(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        int currentCard = request.getHiloCurrentCard() != null
+                ? Math.min(Math.max(request.getHiloCurrentCard(), 1), 13) : 7;
+        String guess = request.getHiloGuess() != null ? request.getHiloGuess().toLowerCase() : "higher";
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double rolled = fairnessService.roll(serverSeed, request.getClientSeed(), nonce);
+
+        int nextCard = (int) (rolled * 13) + 1; // 1-13
+
+        boolean won = "higher".equals(guess) ? nextCard > currentCard : nextCard < currentCard;
+        int winningCount = "higher".equals(guess) ? (13 - currentCard) : (currentCard - 1);
+        double multiplier = winningCount > 0
+                ? Math.floor((1.0 - houseEdge) / (winningCount / 13.0) * 100) / 100.0
+                : 0.0;
+
+        BigDecimal payout = won
+                ? request.getBetAmount().multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN)
+                : BigDecimal.ZERO;
+
+        BetResponse base = processBet(user, request, Bet.GameType.HILO, serverSeed, nonce, won, payout, nextCard, won ? multiplier : 0);
+        return base.toBuilder().hiloNextCard(nextCard).build();
+    }
+
+    // ── Keno ──────────────────────────────────────────────────────────────────
+    // Pick exactly 5 numbers from 1-20; system draws 5. Payouts by match count.
+    private static final double[] KENO_PAYOUTS = {0, 0, 1.5, 5.0, 40.0, 500.0};
+
+    @Transactional
+    public BetResponse playKeno(String email, BetRequest request) {
+        User user = getUser(email);
+        validateBet(user, request.getBetAmount());
+
+        List<Integer> picks = request.getKenoNumbers();
+        if (picks == null || picks.size() != 5) {
+            throw new IllegalArgumentException("Exactly 5 numbers must be picked");
+        }
+
+        String serverSeed = fairnessService.generateServerSeed();
+        long nonce = betRepository.countByUser(user) + 1;
+        double rolled = fairnessService.roll(serverSeed, request.getClientSeed(), nonce);
+
+        List<Integer> pool = new ArrayList<>();
+        for (int i = 1; i <= 20; i++) pool.add(i);
+        long shuffleSeed = (long) (rolled * Long.MAX_VALUE);
+        Collections.shuffle(pool, new java.util.Random(shuffleSeed));
+        List<Integer> drawn = pool.subList(0, 5);
+
+        Set<Integer> drawnSet = new HashSet<>(drawn);
+        int matches = (int) picks.stream().filter(drawnSet::contains).count();
+
+        double multiplier = matches < KENO_PAYOUTS.length ? KENO_PAYOUTS[matches] : 0;
+        boolean won = multiplier > 0;
+        BigDecimal payout = request.getBetAmount()
+                .multiply(BigDecimal.valueOf(multiplier)).setScale(2, RoundingMode.HALF_DOWN);
+
+        BetResponse base = processBet(user, request, Bet.GameType.KENO, serverSeed, nonce, won, payout, matches, multiplier);
+        return base.toBuilder().kenoDrawn(new ArrayList<>(drawn)).kenoMatches(matches).build();
     }
 
     // ── Shared ────────────────────────────────────────────────────────────────
