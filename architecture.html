@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StakeLite — Architecture Diagrams</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg:        #0b0d14;
+      --surface:   #121520;
+      --card:      #181c28;
+      --border:    #252a3a;
+      --accent:    #6c63ff;
+      --accent2:   #00d4aa;
+      --text:      #e2e8f0;
+      --muted:     #8892a4;
+      --yellow:    #f6c90e;
+      --red:       #ff4d6d;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #0f1117 0%, #1a1033 50%, #0f1117 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 48px 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 100% at 70% 0%, rgba(108,99,255,.18) 0%, transparent 70%),
+                  radial-gradient(ellipse 40% 80% at 20% 100%, rgba(0,212,170,.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(108,99,255,.15);
+      border: 1px solid rgba(108,99,255,.35);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #a89fff;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    header h1 {
+      font-size: clamp(28px, 4vw, 48px);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, #c4b5fd 60%, #6c63ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.15;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 16px;
+      margin-top: 10px;
+      max-width: 620px;
+      line-height: 1.6;
+    }
+    .stack-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 24px;
+    }
+    .pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid;
+    }
+    .pill-purple { background: rgba(108,99,255,.12); border-color: rgba(108,99,255,.4); color: #a89fff; }
+    .pill-teal   { background: rgba(0,212,170,.10);  border-color: rgba(0,212,170,.35);  color: #4eefd8; }
+    .pill-yellow { background: rgba(246,201,14,.10); border-color: rgba(246,201,14,.35); color: #f6c90e; }
+    .pill-red    { background: rgba(255,77,109,.10); border-color: rgba(255,77,109,.35); color: #ff7a93; }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 36px;
+      margin: 40px 60px;
+    }
+    .toc h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .toc ol {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 6px 24px;
+      counter-reset: toc;
+    }
+    .toc li { counter-increment: toc; }
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 6px 0;
+      transition: color .2s;
+    }
+    .toc a:hover { color: var(--accent2); }
+    .toc a::before {
+      content: counter(toc, decimal-leading-zero);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      background: rgba(108,99,255,.12);
+      border-radius: 6px;
+      padding: 2px 7px;
+      min-width: 32px;
+      text-align: center;
+    }
+
+    /* ── Main ── */
+    main { padding: 0 60px 80px; }
+
+    .section {
+      margin-bottom: 60px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(108,99,255,.12);
+      border: 1px solid rgba(108,99,255,.3);
+      border-radius: 8px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+    .section-header h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .section-header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .diagram-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .diagram-card + .diagram-card { margin-top: 20px; }
+
+    .diagram-label {
+      padding: 12px 22px;
+      background: rgba(255,255,255,.03);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .diagram-label span { font-size: 14px; }
+
+    /* ── Zoom toolbar ── */
+    .zoom-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      background: rgba(255,255,255,.025);
+      border-bottom: 1px solid var(--border);
+    }
+    .zoom-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(108,99,255,.08);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, transform .1s;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .zoom-btn:hover {
+      background: rgba(108,99,255,.22);
+      border-color: var(--accent);
+      transform: scale(1.08);
+    }
+    .zoom-btn:active { transform: scale(.95); }
+    .zoom-level {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      min-width: 48px;
+      text-align: center;
+      background: rgba(108,99,255,.10);
+      border: 1px solid rgba(108,99,255,.25);
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: default;
+    }
+    .zoom-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+    .zoom-hint {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .zoom-hint kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--muted);
+    }
+
+    /* ── Zoom viewport ── */
+    .diagram-viewport {
+      overflow: auto;
+      max-height: 720px;
+      cursor: grab;
+      position: relative;
+      background:
+        radial-gradient(circle, rgba(108,99,255,.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .diagram-viewport:active { cursor: grabbing; }
+    .diagram-viewport.fit-mode { max-height: none; }
+
+    .zoom-canvas {
+      display: inline-flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 36px;
+      transform-origin: top left;
+      transition: transform .18s cubic-bezier(.4,0,.2,1);
+      min-width: 100%;
+    }
+    .zoom-canvas .mermaid {
+      min-width: 0;
+    }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    thead tr { background: rgba(108,99,255,.1); }
+    th {
+      padding: 14px 18px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 13px 18px;
+      border-bottom: 1px solid rgba(37,42,58,.6);
+      color: var(--text);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,.02); }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #a89fff; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin: 1px;
+    }
+    .tag-green  { background: rgba(0,212,170,.12); color: #4eefd8; border: 1px solid rgba(0,212,170,.3); }
+    .tag-yellow { background: rgba(246,201,14,.12); color: #f6c90e; border: 1px solid rgba(246,201,14,.3); }
+    .tag-red    { background: rgba(255,77,109,.12); color: #ff7a93; border: 1px solid rgba(255,77,109,.3); }
+    .max-mult { font-weight: 700; color: var(--yellow); font-family: 'JetBrains Mono', monospace; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 28px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 768px) {
+      header, .toc, main { padding-left: 20px; padding-right: 20px; }
+      .toc { margin: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════════════════════ -->
+<header>
+  <div class="header-badge">🎰 Architecture Diagrams</div>
+  <h1>StakeLite — Full System Architecture</h1>
+  <p>A provably-fair virtual betting platform with 12 casino games, JWT authentication, guest mode simulation, wallet management, and a live leaderboard.</p>
+  <div class="stack-pills">
+    <span class="pill pill-purple">Next.js 14</span>
+    <span class="pill pill-purple">TypeScript</span>
+    <span class="pill pill-purple">TailwindCSS</span>
+    <span class="pill pill-teal">Spring Boot 3.2</span>
+    <span class="pill pill-teal">Java 21</span>
+    <span class="pill pill-teal">Spring Security + JWT</span>
+    <span class="pill pill-yellow">PostgreSQL 16</span>
+    <span class="pill pill-red">Docker Compose</span>
+    <span class="pill pill-red">Vercel + Render</span>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+══════════════════════════════════════════════════════════ -->
+<nav class="toc">
+  <h2>📋 Table of Contents</h2>
+  <ol>
+    <li><a href="#s1">Deployment Topology (Docker Compose)</a></li>
+    <li><a href="#s2">Frontend — Next.js 14 App Router</a></li>
+    <li><a href="#s3">Backend — Spring Boot 3.2 Layers</a></li>
+    <li><a href="#s4">Database Schema (ERD)</a></li>
+    <li><a href="#s5a">Authentication Flow</a></li>
+    <li><a href="#s5b">Game Bet Flow (Authenticated)</a></li>
+    <li><a href="#s5c">Guest Mode Flow</a></li>
+    <li><a href="#s6">Provably Fair RNG Pipeline</a></li>
+    <li><a href="#s7">Security Architecture</a></li>
+    <li><a href="#s8">Component Dependency Map</a></li>
+    <li><a href="#s9">Game Catalogue & Mechanics</a></li>
+    <li><a href="#s10">Tech Stack Overview</a></li>
+  </ol>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN
+══════════════════════════════════════════════════════════ -->
+<main>
+
+  <!-- ── 1 · Deployment ── -->
+  <section class="section" id="s1">
+    <div class="section-header">
+      <div>
+        <div class="section-num">01</div>
+      </div>
+      <div>
+        <h2>Deployment Topology</h2>
+        <p>Three Docker containers on a shared network — frontend, backend, and database — with health-checked startup order and a named persistent volume.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🐳</span> docker-compose.yml</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+graph TB
+    subgraph HOST["🖥️ Host Machine"]
+        subgraph DOCKER["Docker Compose Bridge Network"]
+            FE["🌐 Next.js Frontend\nstakelite-frontend\nPort 3000:3000"]
+            BE["☕ Spring Boot Backend\nstakelite-backend\nPort 8080:8080"]
+            DB[("🗄️ PostgreSQL 16-alpine\nstakelite-db\nPort 5433→5432")]
+        end
+        VOL[("💾 postgres_data\nNamed Docker Volume")]
+    end
+    BROWSER["🧑‍💻 User Browser"]
+
+    BROWSER -->|"HTTP :3000\nSSR pages"| FE
+    BROWSER -->|"REST API :8080\nNEXT_PUBLIC_API_URL"| BE
+    FE -->|"depends_on backend\ncondition: service_healthy"| BE
+    BE -->|"JDBC PostgreSQL\ndepends_on postgres healthy"| DB
+    DB --- VOL
+    DB -.->|"Auto-init on first start\ndb/schema.sql"| DB
+
+    style DOCKER fill:#131825,stroke:#252a3a,color:#e2e8f0
+    style HOST fill:#0d1017,stroke:#6c63ff,color:#e2e8f0
+    style FE fill:#1a1f30,stroke:#6c63ff,color:#e2e8f0
+    style BE fill:#1a1f30,stroke:#00d4aa,color:#e2e8f0
+    style DB fill:#1a1f30,stroke:#f6c90e,color:#e2e8f0
+    style VOL fill:#1a1f30,stroke:#f6c90e,color:#e2e8f0
+    style BROWSER fill:#252a3a,stroke:#6c63ff,color:#e2e8f0
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2 · Frontend ── -->
+  <section class="section" id="s2">
+    <div class="section-header">
+      <div><div class="section-num">02</div></div>
+      <div>
+        <h2>Frontend — Next.js 14 App Router</h2>
+        <p>Pages, shared components, global auth context, axios API client, client-side guest simulation, and Web Audio sound system.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>📦</span> frontend/src/</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+graph TB
+    subgraph PAGES["app/ — Routes"]
+        LP["🏠 / Landing Page"]
+        AL["🔐 auth/login"]
+        AR["🔐 auth/register"]
+        DASH["📊 dashboard/\nbalance · transactions\ndaily-reward · profile"]
+        LB["🏆 leaderboard/"]
+        subgraph GAMES["games/ — 12 Game Pages"]
+            G1["🎲 dice"] 
+            G2["🪙 coinflip"]
+            G3["📈 crash"]
+            G4["🎡 roulette"]
+            G5["🎰 slots"]
+            G6["💣 mines"]
+            G7["🔵 plinko"]
+            G8["🎠 wheel"]
+            G9["🃏 hilo"]
+            G10["🔢 keno"]
+            G11["♠️ blackjack"]
+            G12["🗼 tower"]
+        end
+    end
+
+    subgraph COMP["components/"]
+        NAV["Navbar.tsx\nauth state · balance · logout · nav links"]
+        TOASTER["ToasterProvider.tsx\nreact-hot-toast global"]
+    end
+
+    subgraph CTX["context/"]
+        ACTX["AuthContext.tsx\n─────────────────\nuser state: email · balance · JWT\nguestBalance stored in localStorage\n─────────────────\nsetUser() · logout()\nupdateBalance() · updateGuestBalance()\nclearGuestBalance()"]
+    end
+
+    subgraph LIB["lib/"]
+        API["api.ts\n─────────────────\nAxios instance → BASE_URL\nRequest interceptor: inject Bearer JWT\nResponse interceptor: 401 → /auth/login\n─────────────────\nAll 12 game call wrappers\nAuth · Wallet · Leaderboard calls"]
+        GSIM["guest-sim.ts\n─────────────────\nClient-side Math.random RNG\nMirrors backend game logic exactly\nguestDice · guestCoinFlip · guestCrash\nguestRoulette · guestSlots · guestMines\nguestPlinko · guestWheel · guestHiLo\nguestKeno · guestBlackjack · guestTower"]
+        SND["sounds.ts\n─────────────────\nWeb Audio API\nwin · lose · spin · coin · boom"]
+        UTILS["utils.ts\ngenerateClientSeed()\nformatCurrency()"]
+    end
+
+    subgraph TYPES["types/index.ts"]
+        T["User · BetResponse\nLeaderboardEntry\nTransaction · ApiError"]
+    end
+
+    LP --> AL & AR & GAMES & LB
+    GAMES -->|"authenticated"| API
+    GAMES -->|"guest user"| GSIM
+    GAMES --> SND
+    NAV --> ACTX
+    ACTX -->|provides via useAuth hook| PAGES
+    API --> TYPES
+    GSIM --> TYPES
+    API --> UTILS
+
+    style PAGES fill:#131825,stroke:#6c63ff,color:#e2e8f0
+    style GAMES fill:#0f1420,stroke:#6c63ff,color:#e2e8f0
+    style COMP fill:#131825,stroke:#00d4aa,color:#e2e8f0
+    style CTX fill:#131825,stroke:#f6c90e,color:#e2e8f0
+    style LIB fill:#131825,stroke:#00d4aa,color:#e2e8f0
+    style TYPES fill:#131825,stroke:#8892a4,color:#e2e8f0
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 3 · Backend ── -->
+  <section class="section" id="s3">
+    <div class="section-header">
+      <div><div class="section-num">03</div></div>
+      <div>
+        <h2>Backend — Spring Boot 3.2 Layer Architecture</h2>
+        <p>Classic layered MVC: Controllers → Services → Repositories → PostgreSQL. Security cross-cuts all layers via JwtFilter.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>☕</span> com.stakelite — Package Structure</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+graph TB
+    CLIENT["🌐 HTTP Client\n(Next.js Frontend)"]
+
+    subgraph SECURITY_LAYER["Security Layer"]
+        JF["JwtFilter\nOncePerRequestFilter\nExtract → Validate → Set SecurityContext"]
+        SC["SecurityConfig\nCORS · CSRF disabled · Stateless sessions\nPublic: auth + leaderboard + actuator\nProtected: everything else\nBCryptPasswordEncoder bean"]
+        JU["JwtUtil\ngenerateToken · extractEmail\nisTokenValid · HMAC-SHA (jjwt 0.12.5)"]
+        UDSI["UserDetailsServiceImpl\nloadUserByUsername(email)"]
+    end
+
+    subgraph CTRL_LAYER["Controller Layer — REST API"]
+        AC["AuthController\nPOST /api/auth/register\nPOST /api/auth/login"]
+        GC["GameController\nPOST /api/games/dice\nPOST /api/games/coinflip\nPOST /api/games/crash\nPOST /api/games/roulette\nPOST /api/games/slots\nPOST /api/games/mines\nPOST /api/games/plinko\nPOST /api/games/wheel\nPOST /api/games/hilo\nPOST /api/games/keno\nPOST /api/games/blackjack\nPOST /api/games/tower"]
+        WC["WalletController\nGET  /api/wallet/balance\nPOST /api/wallet/daily-reward\nGET  /api/wallet/transactions"]
+        LC["LeaderboardController\nGET  /api/leaderboard\nTop 20 by balance"]
+        UC["UserController\nDELETE /api/users/me\nDELETE /api/users/me/activity"]
+    end
+
+    subgraph SVC_LAYER["Service Layer — Business Logic"]
+        AS["AuthService\nregister: hash password (BCrypt)\n  → save User → SIGNUP_BONUS txn\n  → generateToken(email)\nlogin: verify password → JWT"]
+        GS["GameService ⭐ Core\nplayDice · playCoinFlip · playCrash\nplayRoulette · playSlots · playMines\nplayPlinko · playWheel · playHiLo\nplayKeno · playBlackjack · playTower\n────────────────────────\nprocessBet(): atomic wallet update\n  debit bet → save BET txn\n  credit payout → save WIN txn\n  save Bet record → return BetResponse"]
+        FS["FairnessService\ngenerateServerSeed(): SecureRandom 32B\nroll(): SHA-256(server:client:nonce)\nrollDice(): ×100 to [0,100)\nrollCrash(): house-edge formula\nhashServerSeed(): SHA-256 for storage"]
+        WS["WalletService\ngetBalance(email)\nclaimDailyReward() — 24h cooldown check\ngetTransactionHistory() — ordered by date"]
+        LS["LeaderboardService\ngetTopPlayers(20)\nfindTop20ByOrderByBalanceDesc"]
+        US["UserService\ndeleteAccount(): hard delete User\ndeleteActivity(): delete Bets + Transactions"]
+    end
+
+    subgraph REPO_LAYER["Repository Layer — Spring Data JPA"]
+        UR["UserRepository\nfindByEmail · existsByEmail\nfindTop20ByOrderByBalanceDesc"]
+        BR["BetRepository\ncountByUser(user)"]
+        TR["TransactionRepository\nfindByUserOrderByCreatedAtDesc"]
+    end
+
+    subgraph MODEL_LAYER["Model Layer — JPA Entities"]
+        UM["@Entity User\nUUID id · String email\nString passwordHash\nBigDecimal balance\nTimestamp lastDailyReward · createdAt"]
+        BM["@Entity Bet\nUUID id · User user\nGameType game (enum × 12)\nBigDecimal betAmount · payout\nString result (win/lose)\nString serverSeedHash · clientSeed\nLong nonce · Timestamp createdAt"]
+        TM["@Entity Transaction\nUUID id · User user\nTransactionType type\n(BET|WIN|DAILY_REWARD|SIGNUP_BONUS)\nBigDecimal amount · Timestamp createdAt"]
+    end
+
+    subgraph ERR["config/GlobalExceptionHandler"]
+        GEH["@ControllerAdvice\nIllegalArgument → 400\nBadCredentials → 401\nNoSuchElement → 404\nIllegalState → 422\nException → 500"]
+    end
+
+    CLIENT --> JF
+    JF --> SC & JU & UDSI
+    UDSI --> UR
+    JF -->|"authenticated request"| CTRL_LAYER
+    AC --> AS
+    GC --> GS
+    WC --> WS
+    LC --> LS
+    UC --> US
+    AS --> UR & TR & JU
+    GS --> UR & BR & TR & FS
+    WS --> UR & TR
+    LS --> UR
+    US --> UR & BR & TR
+    REPO_LAYER --> MODEL_LAYER
+    CTRL_LAYER --> ERR
+
+    style SECURITY_LAYER fill:#1a1030,stroke:#6c63ff,color:#e2e8f0
+    style CTRL_LAYER fill:#0f1820,stroke:#00d4aa,color:#e2e8f0
+    style SVC_LAYER fill:#0f1a14,stroke:#00d4aa,color:#e2e8f0
+    style REPO_LAYER fill:#1a1400,stroke:#f6c90e,color:#e2e8f0
+    style MODEL_LAYER fill:#1a1400,stroke:#f6c90e,color:#e2e8f0
+    style ERR fill:#1a0f10,stroke:#ff4d6d,color:#e2e8f0
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 4 · ERD ── -->
+  <section class="section" id="s4">
+    <div class="section-header">
+      <div><div class="section-num">04</div></div>
+      <div>
+        <h2>Database Schema (ERD)</h2>
+        <p>Three tables in PostgreSQL. Users own Bets and Transactions via UUID foreign keys with cascade-delete. Indexed for balance-ranked leaderboard and per-user history queries.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🗄️</span> db/schema.sql — PostgreSQL 15+</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+erDiagram
+    users {
+        UUID id PK "gen_random_uuid() — PRIMARY KEY"
+        VARCHAR_255 email UK "UNIQUE NOT NULL — idx_users_email"
+        TEXT password_hash "BCrypt hashed, never stored plain"
+        NUMERIC_18_2 balance "DEFAULT 1000.00 — idx_users_balance DESC"
+        TIMESTAMPTZ last_daily_reward "NULL until first claim"
+        TIMESTAMPTZ created_at "DEFAULT NOW()"
+    }
+
+    bets {
+        UUID id PK "gen_random_uuid()"
+        UUID user_id FK "→ users.id ON DELETE CASCADE"
+        VARCHAR_20 game "DICE|CRASH|COINFLIP|ROULETTE|SLOTS|MINES|PLINKO|WHEEL|HILO|KENO|BLACKJACK|TOWER"
+        NUMERIC_18_2 bet_amount "Amount wagered"
+        VARCHAR_10 result "win OR lose"
+        NUMERIC_18_2 payout "0 if loss, bet×multiplier if win"
+        TEXT server_seed_hash "SHA-256 of server seed for verification"
+        TEXT client_seed "Supplied by frontend"
+        BIGINT nonce "Auto-incremented per user — idx_bets_user_id"
+        TIMESTAMPTZ created_at "DEFAULT NOW()"
+    }
+
+    transactions {
+        UUID id PK "gen_random_uuid()"
+        UUID user_id FK "→ users.id ON DELETE CASCADE"
+        VARCHAR_20 type "BET (debit) | WIN (credit) | DAILY_REWARD | SIGNUP_BONUS"
+        NUMERIC_18_2 amount "Negative for BET debits — idx_transactions_user_id"
+        TIMESTAMPTZ created_at "DEFAULT NOW()"
+    }
+
+    users ||--o{ bets : "places (user_id FK)"
+    users ||--o{ transactions : "has (user_id FK)"
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 5a · Auth Flow ── -->
+  <section class="section" id="s5a">
+    <div class="section-header">
+      <div><div class="section-num">05A</div></div>
+      <div>
+        <h2>Authentication Flow</h2>
+        <p>Register or login produces a signed JWT stored in a browser cookie. All subsequent API calls carry it as a Bearer token validated by JwtFilter on every request.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🔐</span> Register → Login → Protected Requests</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+sequenceDiagram
+    actor User as 🧑‍💻 User
+    participant FE as Next.js Frontend
+    participant BE as Spring Boot /api/auth
+    participant JU as JwtUtil
+    participant DB as PostgreSQL
+
+    Note over User,DB: ── Registration ──
+    User->>FE: Submit email + password
+    FE->>BE: POST /api/auth/register {email, password, guestBalance?}
+    BE->>DB: SELECT * FROM users WHERE email=? (check duplicate)
+    DB-->>BE: (empty — email available)
+    BE->>BE: BCrypt.hash(password)
+    BE->>DB: INSERT INTO users (email, passwordHash, balance=1000)
+    BE->>DB: INSERT INTO transactions (SIGNUP_BONUS, +1000)
+    BE->>JU: generateToken(email) → HMAC-SHA JWT (24h)
+    JU-->>BE: signed JWT string
+    BE-->>FE: {token, email, balance}
+    FE->>FE: AuthContext.setUser() → localStorage + Cookie
+    FE-->>User: Redirect to /dashboard
+
+    Note over User,DB: ── Login ──
+    User->>FE: Submit email + password
+    FE->>BE: POST /api/auth/login {email, password}
+    BE->>DB: SELECT * FROM users WHERE email=?
+    DB-->>BE: User row
+    BE->>BE: BCrypt.matches(password, hash)
+    BE->>JU: generateToken(email)
+    JU-->>BE: signed JWT
+    BE-->>FE: {token, email, balance}
+    FE->>FE: Store token in Cookie (expires: 1 day)
+
+    Note over User,DB: ── Authenticated Request ──
+    User->>FE: Visit /dashboard or place bet
+    FE->>BE: GET /api/wallet/balance\nAuthorization: Bearer eyJhbG...
+    BE->>BE: JwtFilter: extract token from header
+    BE->>JU: isTokenValid(token) + extractEmail(token)
+    JU-->>BE: email (if valid) OR throw
+    BE->>DB: SELECT * FROM users WHERE email=?
+    DB-->>BE: User principal set in SecurityContext
+    BE->>DB: SELECT balance FROM users WHERE email=?
+    BE-->>FE: {balance: 1234.56}
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 5b · Bet Flow ── -->
+  <section class="section" id="s5b">
+    <div class="section-header">
+      <div><div class="section-num">05B</div></div>
+      <div>
+        <h2>Game Bet Flow — Authenticated</h2>
+        <p>Every bet atomically deducts the wager, runs a provably-fair SHA-256 roll, applies game logic, and writes up to 3 DB records (Bet + BET txn + optional WIN txn).</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🎲</span> Full Authenticated Bet Round</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+sequenceDiagram
+    actor Player as 🎮 Player
+    participant FE as Game Page (Next.js)
+    participant API as api.ts (Axios)
+    participant GC as GameController
+    participant GS as GameService
+    participant FS as FairnessService
+    participant DB as PostgreSQL
+
+    Player->>FE: Set betAmount + game parameters\n(e.g. diceTarget=50, over=true)
+    FE->>FE: utils.generateClientSeed() → random hex
+    FE->>API: playDice(amount, clientSeed, target, over)
+    API->>API: Attach Bearer JWT from Cookie
+    API->>GC: POST /api/games/dice {betAmount, clientSeed, diceTarget, diceOver}
+
+    GC->>GS: playDice(email, BetRequest)
+    GS->>DB: SELECT * FROM users WHERE email=?
+    DB-->>GS: User entity (with current balance)
+    GS->>GS: validateBet(): balance >= betAmount ?
+    GS->>FS: generateServerSeed() → SecureRandom 32 bytes
+    FS-->>GS: serverSeed (hex string, kept secret)
+    GS->>DB: SELECT COUNT(*) FROM bets WHERE user_id=? → nonce
+    DB-->>GS: nonce (bet count + 1)
+    GS->>FS: rollDice(serverSeed, clientSeed, nonce)
+    FS->>FS: SHA-256(serverSeed + ":" + clientSeed + ":" + nonce)\n→ first 8 hex chars → uint32 ÷ 0xFFFFFFFF × 100
+    FS-->>GS: rolled = e.g. 63.42
+    GS->>GS: won = rolled > 50 → true\nmultiplier = 0.99 / 0.50 = 1.98\npayout = betAmount × 1.98
+
+    Note over GS,DB: processBet() — @Transactional
+    GS->>DB: UPDATE users SET balance = balance - betAmount
+    GS->>DB: INSERT INTO transactions (type=BET, amount=-betAmount)
+
+    alt Player wins
+        GS->>DB: UPDATE users SET balance = balance + payout
+        GS->>DB: INSERT INTO transactions (type=WIN, amount=+payout)
+    end
+
+    GS->>DB: INSERT INTO bets (game, betAmount, result, payout,\n  serverSeedHash=SHA256(serverSeed), clientSeed, nonce)
+    DB-->>GS: saved Bet entity
+
+    GS-->>GC: BetResponse {betId, result, payout, newBalance,\n  serverSeedHash, clientSeed, nonce, rolledValue, multiplier}
+    GC-->>API: 200 OK JSON
+    API-->>FE: BetResponse
+    FE->>FE: updateBalance(newBalance)\nplaySound(result)\nanimate result
+    FE-->>Player: ✅ Show win/loss + new balance
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 5c · Guest Flow ── -->
+  <section class="section" id="s5c">
+    <div class="section-header">
+      <div><div class="section-num">05C</div></div>
+      <div>
+        <h2>Guest Mode Flow</h2>
+        <p>No login required. All game logic runs client-side using Math.random() — identical algorithms to the backend. Balance persisted in localStorage only.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>👤</span> Guest (No Backend Calls)</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+sequenceDiagram
+    actor Guest as 👤 Guest User
+    participant FE as Game Page (Next.js)
+    participant GSIM as guest-sim.ts
+    participant ACTX as AuthContext
+    participant LS as localStorage
+
+    Guest->>FE: Open any game page (not logged in)
+    FE->>ACTX: useAuth() → user = null, guestBalance = 1000
+    FE-->>Guest: Show game UI with guest balance $1000
+
+    Guest->>FE: Place bet ($50 on dice, target=50, over=true)
+    FE->>FE: Detect user=null → use guest path
+    FE->>GSIM: guestDice(50, 1000, 50, true)
+    GSIM->>GSIM: rolled = Math.random() × 100 = 63.42\nwon = 63.42 > 50 → true\nmultiplier = 0.99 / 0.50 = 1.98\npayout = 50 × 1.98 = 99\nnewBalance = 1000 - 50 + 99 = 1049
+
+    GSIM-->>FE: BetResponse {result:"win", payout:99, newBalance:1049}
+    FE->>ACTX: updateGuestBalance(1049)
+    ACTX->>LS: localStorage.setItem("stakelite_guest_balance", "1049")
+    FE->>FE: playSound("win") · animate result
+    FE-->>Guest: 🎉 Show WIN + $1049 balance
+
+    Note over Guest,LS: Guest balance survives page refresh via localStorage
+    Note over Guest,LS: On register: guestBalance passed to backend\n  → if > 1000, use as starting balance
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 6 · RNG ── -->
+  <section class="section" id="s6">
+    <div class="section-header">
+      <div><div class="section-num">06</div></div>
+      <div>
+        <h2>Provably Fair RNG Pipeline</h2>
+        <p>Every game outcome is deterministically derived from three seeds via SHA-256. Players can verify any result after the server seed is revealed.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🔬</span> FairnessService — SHA-256 Derivation</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+flowchart LR
+    SS["🎲 Server Seed\n──────────────\n32 random bytes\nfrom SecureRandom\n(kept secret during bet)"]
+    CS["🔑 Client Seed\n──────────────\ngenerated by frontend\ngenerateClientSeed()\nuser can customize"]
+    NC["🔢 Nonce\n──────────────\ncountByUser + 1\nguarantees uniqueness\nper bet per user"]
+
+    CONCAT["Concatenate\n──────────────\nserverSeed + ':' + clientSeed + ':' + nonce"]
+    HASH["SHA-256\n──────────────\nMessageDigest.getInstance\n→ 64-char hex string"]
+    SLICE["Slice\n──────────────\nfirst 8 hex chars\n= 32-bit value"]
+    NORM["Normalize\n──────────────\nuint32 ÷ 0xFFFFFFFF\n→ float in 0, 1"]
+
+    subgraph TRANSFORMS["Game-Specific Transforms"]
+        DICE["rollDice()\n×100 → 0.00–99.99"]
+        CRASH["rollCrash()\nr < houseEdge → 1.0x\nelse (1-he)÷(1-r)"]
+        GENERIC["roll()\nraw float 0–1\n×N for discrete choice"]
+    end
+
+    STORED["📦 Stored in DB (bets table)\n────────────────────────\nserver_seed_hash = SHA-256(serverSeed)\nclient_seed = clientSeed\nnonce = nonce\n(raw serverSeed discarded after bet)"]
+
+    VERIFY["✅ Player Verification\n────────────────────────\n1. Request server seed reveal\n2. SHA-256(revealed) == server_seed_hash ?\n3. Re-run roll() with same seeds\n4. Confirm outcome matches"]
+
+    SS --> CONCAT
+    CS --> CONCAT
+    NC --> CONCAT
+    CONCAT --> HASH --> SLICE --> NORM --> TRANSFORMS
+    SS -.->|"hash before storing"| STORED
+    CS -.-> STORED
+    NC -.-> STORED
+    STORED -.->|"after game settles"| VERIFY
+
+    style SS fill:#1a1030,stroke:#6c63ff,color:#e2e8f0
+    style CS fill:#0f1820,stroke:#00d4aa,color:#e2e8f0
+    style NC fill:#1a1400,stroke:#f6c90e,color:#e2e8f0
+    style TRANSFORMS fill:#131825,stroke:#252a3a,color:#e2e8f0
+    style STORED fill:#131825,stroke:#252a3a,color:#e2e8f0
+    style VERIFY fill:#0f1a10,stroke:#00d4aa,color:#e2e8f0
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 7 · Security ── -->
+  <section class="section" id="s7">
+    <div class="section-header">
+      <div><div class="section-num">07</div></div>
+      <div>
+        <h2>Security Architecture</h2>
+        <p>Stateless JWT-based auth. Every request passes CORS and JwtFilter before reaching controllers. Public endpoints bypass the JWT check entirely.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🛡️</span> Spring Security Filter Chain</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+flowchart TD
+    REQ["📨 Incoming HTTP Request"]
+    CORS["CORS Filter\n──────────────\nAllowed Origins: from CORS_ORIGINS env\nAllowed Methods: GET POST PUT DELETE OPTIONS\nAllow Credentials: true"]
+    JF["JwtFilter extends OncePerRequestFilter\n──────────────\nExtract Authorization header\nStrip 'Bearer ' prefix"]
+
+    PUBLIC{"Is endpoint\npublic?"}
+    PUBL_LIST["✅ Public Endpoints\n──────────────\nPOST /api/auth/register\nPOST /api/auth/login\nGET  /api/leaderboard\nGET  /actuator/health\nOPTIONS /**"]
+
+    HAS_TOKEN{"Has Bearer\ntoken?"}
+    VALIDATE{"JwtUtil\nisTokenValid()?"}
+
+    LOAD["UserDetailsServiceImpl\n──────────────\nloadUserByUsername(email)\n→ SELECT users WHERE email=?\n→ wrap as UserDetails"]
+
+    SETCTX["Set SecurityContextHolder\nauthenticated principal\n(email as username)"]
+
+    CTRL["✅ Controller Method\n@AuthenticationPrincipal\nUserDetails → email → business logic"]
+
+    ERR401["❌ 401 Unauthorized\nSC_UNAUTHORIZED response\n(no redirect — REST API)"]
+    FRONTEND401["Frontend Interceptor\napi.ts response handler\n→ Cookies.remove('token')\n→ window.location = /auth/login"]
+
+    GEH["GlobalExceptionHandler\n@ControllerAdvice\n──────────────\nIllegalArgument → 400\nBadCredentials → 401\nNoSuchElement → 404\nIllegalState → 422\nException → 500"]
+
+    REQ --> CORS --> JF --> PUBLIC
+    PUBLIC -->|"yes"| PUBL_LIST --> CTRL
+    PUBLIC -->|"no"| HAS_TOKEN
+    HAS_TOKEN -->|"no"| ERR401
+    HAS_TOKEN -->|"yes"| VALIDATE
+    VALIDATE -->|"invalid / expired"| ERR401
+    VALIDATE -->|"valid"| LOAD --> SETCTX --> CTRL
+    CTRL --> GEH
+    ERR401 -.->|"browser catches 401"| FRONTEND401
+
+    style PUBL_LIST fill:#0f1a10,stroke:#00d4aa,color:#e2e8f0
+    style SETCTX fill:#0f1820,stroke:#6c63ff,color:#e2e8f0
+    style CTRL fill:#0f1a10,stroke:#00d4aa,color:#e2e8f0
+    style ERR401 fill:#1a0f10,stroke:#ff4d6d,color:#e2e8f0
+    style FRONTEND401 fill:#1a0f10,stroke:#ff4d6d,color:#e2e8f0
+    style GEH fill:#1a1400,stroke:#f6c90e,color:#e2e8f0
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 8 · Dependency Map ── -->
+  <section class="section" id="s8">
+    <div class="section-header">
+      <div><div class="section-num">08</div></div>
+      <div>
+        <h2>Component Dependency Map</h2>
+        <p>Cross-cutting view of how frontend modules, backend layers, and external dependencies connect.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🔗</span> Full Stack Dependencies</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+graph LR
+    subgraph BROWSER["🌐 Browser"]
+        subgraph FE_CORE["Next.js App"]
+            PAGES2["Pages\n(12 games · dashboard\nleaderboard · auth)"]
+            NAV2["Navbar"]
+            ACTX2["AuthContext"]
+        end
+        subgraph FE_LIB["Frontend Libraries"]
+            API2["api.ts\nAxios client"]
+            GSIM2["guest-sim.ts\nMath.random RNG"]
+            SND2["sounds.ts\nWeb Audio API"]
+            UTILS2["utils.ts"]
+        end
+        subgraph FE_DEP["npm dependencies"]
+            AX["axios"]
+            JC["js-cookie"]
+            RHT["react-hot-toast"]
+        end
+    end
+
+    subgraph SERVER["☕ JVM Server"]
+        subgraph BE_CTRL["Controllers"]
+            CONTROLLERS2["AuthController\nGameController\nWalletController\nLeaderboardController\nUserController"]
+        end
+        subgraph BE_SVC["Services"]
+            SERVICES2["AuthService\nGameService\nWalletService\nLeaderboardService\nUserService\nFairnessService"]
+        end
+        subgraph BE_SEC["Security"]
+            SECURITY2["JwtFilter\nJwtUtil\nSecurityConfig\nUserDetailsServiceImpl"]
+        end
+        subgraph BE_REPO["Data"]
+            REPOS2["UserRepository\nBetRepository\nTransactionRepository\n(Spring Data JPA)"]
+            MODELS2["User · Bet · Transaction\n(JPA Entities / Hibernate)"]
+        end
+        subgraph BE_DEP["Maven dependencies"]
+            JJWT["jjwt 0.12.5"]
+            BCRYPT["BCryptPasswordEncoder"]
+            LOMBOK["Lombok"]
+            ACTUATOR["Spring Actuator"]
+        end
+    end
+
+    subgraph DB2["🗄️ PostgreSQL 16"]
+        TABLES["users · bets · transactions"]
+    end
+
+    PAGES2 --> ACTX2 & NAV2 & API2 & GSIM2 & SND2 & UTILS2
+    API2 --> AX & JC
+    NAV2 --> RHT
+    AX -->|"HTTPS REST + Bearer JWT"| CONTROLLERS2
+    CONTROLLERS2 --> SERVICES2 & SECURITY2
+    SERVICES2 --> REPOS2
+    SERVICES2 --> JJWT & BCRYPT
+    SECURITY2 --> JJWT
+    REPOS2 --> MODELS2
+    MODELS2 -->|"Hibernate ORM"| TABLES
+    SERVICES2 --> LOMBOK
+    CONTROLLERS2 --> ACTUATOR
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 9 · Game Table ── -->
+  <section class="section" id="s9">
+    <div class="section-header">
+      <div><div class="section-num">09</div></div>
+      <div>
+        <h2>Game Catalogue & Mechanics</h2>
+        <p>All 12 games, their REST endpoints, player inputs, win conditions, and maximum possible multipliers (house edge: 1%).</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Game</th>
+            <th>Endpoint</th>
+            <th>Player Inputs</th>
+            <th>Win Condition</th>
+            <th>Max Multiplier</th>
+            <th>RNG Method</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>🎲 Dice</td>
+            <td><span class="mono">POST /api/games/dice</span></td>
+            <td>target (0–100), over/under</td>
+            <td>rolled &gt; or &lt; target</td>
+            <td><span class="max-mult">~98×</span></td>
+            <td><span class="tag tag-green">rollDice() ×100</span></td>
+          </tr>
+          <tr>
+            <td>🪙 Coin Flip</td>
+            <td><span class="mono">POST /api/games/coinflip</span></td>
+            <td>none</td>
+            <td>rolled &lt; 0.5</td>
+            <td><span class="max-mult">1.98×</span></td>
+            <td><span class="tag tag-green">roll() &lt; 0.5</span></td>
+          </tr>
+          <tr>
+            <td>📈 Crash</td>
+            <td><span class="mono">POST /api/games/crash</span></td>
+            <td>cashOutAt multiplier</td>
+            <td>crashPoint ≥ cashOutAt</td>
+            <td><span class="max-mult">∞ (formula)</span></td>
+            <td><span class="tag tag-green">rollCrash() formula</span></td>
+          </tr>
+          <tr>
+            <td>🎡 Roulette</td>
+            <td><span class="mono">POST /api/games/roulette</span></td>
+            <td>pick: red / black / green</td>
+            <td>ball color matches pick</td>
+            <td><span class="max-mult">14× (green)</span></td>
+            <td><span class="tag tag-green">roll() ×37 → 0–36</span></td>
+          </tr>
+          <tr>
+            <td>🎰 Slots</td>
+            <td><span class="mono">POST /api/games/slots</span></td>
+            <td>none</td>
+            <td>3 matching reels</td>
+            <td><span class="max-mult">50× (sevens)</span></td>
+            <td><span class="tag tag-green">roll() ×3 reels</span></td>
+          </tr>
+          <tr>
+            <td>💣 Mines</td>
+            <td><span class="mono">POST /api/games/mines</span></td>
+            <td>mineCount (1–24)</td>
+            <td>first tile is safe</td>
+            <td><span class="max-mult">~24.24×</span></td>
+            <td><span class="tag tag-green">shuffle via seed</span></td>
+          </tr>
+          <tr>
+            <td>🔵 Plinko</td>
+            <td><span class="mono">POST /api/games/plinko</span></td>
+            <td>risk: low / medium / high</td>
+            <td>multiplier ≥ 1.0</td>
+            <td><span class="max-mult">29× (high, edges)</span></td>
+            <td><span class="tag tag-green">roll() ×8 rows L/R</span></td>
+          </tr>
+          <tr>
+            <td>🎠 Wheel</td>
+            <td><span class="mono">POST /api/games/wheel</span></td>
+            <td>pick: silver/blue/green/yellow/red</td>
+            <td>segment matches pick</td>
+            <td><span class="max-mult">19.8× (red, 1/20)</span></td>
+            <td><span class="tag tag-green">roll() ×20 segs</span></td>
+          </tr>
+          <tr>
+            <td>🃏 Hi-Lo</td>
+            <td><span class="mono">POST /api/games/hilo</span></td>
+            <td>currentCard (1–13), guess higher/lower</td>
+            <td>next card matches guess</td>
+            <td><span class="max-mult">12.87× (card=12, lower)</span></td>
+            <td><span class="tag tag-green">roll() ×13 → card</span></td>
+          </tr>
+          <tr>
+            <td>🔢 Keno</td>
+            <td><span class="mono">POST /api/games/keno</span></td>
+            <td>exactly 5 picks from 1–20</td>
+            <td>≥ 2 of 5 match drawn</td>
+            <td><span class="max-mult">500× (5 matches)</span></td>
+            <td><span class="tag tag-green">shuffle 1–20, draw 5</span></td>
+          </tr>
+          <tr>
+            <td>♠️ Blackjack</td>
+            <td><span class="mono">POST /api/games/blackjack</span></td>
+            <td>none (auto basic-strategy)</td>
+            <td>beat dealer; both hit &lt;17</td>
+            <td><span class="max-mult">2.4× (natural BJ)</span></td>
+            <td><span class="tag tag-green">roll() ×10 cards</span></td>
+          </tr>
+          <tr>
+            <td>🗼 Tower</td>
+            <td><span class="mono">POST /api/games/tower</span></td>
+            <td>none (auto-pick)</td>
+            <td>floorsCleared &gt; 0</td>
+            <td><span class="max-mult">24.24× (8 floors)</span></td>
+            <td><span class="tag tag-green">roll() ×8 floors</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── 10 · Tech Stack ── -->
+  <section class="section" id="s10">
+    <div class="section-header">
+      <div><div class="section-num">10</div></div>
+      <div>
+        <h2>Tech Stack Overview</h2>
+        <p>Complete technology inventory across frontend, backend, database, and infrastructure.</p>
+      </div>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-label"><span>🧩</span> Full Stack Technology Map</div>
+      <div class="zoom-toolbar">
+        <button class="zoom-btn" onclick="zoomOut(this)" title="Zoom out">−</button>
+        <span class="zoom-level">100%</span>
+        <button class="zoom-btn" onclick="zoomIn(this)" title="Zoom in">+</button>
+        <div class="zoom-sep"></div>
+        <button class="zoom-btn" onclick="zoomReset(this)" title="Reset zoom" style="width:auto;padding:0 10px;font-size:11px;font-weight:600;">FIT</button>
+        <div class="zoom-hint"><kbd>Ctrl</kbd>+<kbd>Scroll</kbd> to zoom</div>
+      </div>
+      <div class="diagram-viewport" onwheel="handleWheel(event)">
+        <div class="zoom-canvas">
+        <div class="mermaid">
+mindmap
+  root(("🎰 StakeLite"))
+    Frontend
+      Next.js 14
+        App Router
+        SSR + Client Components
+        TypeScript strict
+      Styling
+        TailwindCSS
+        Custom globals.css
+      State Management
+        React Context API
+        AuthContext for user + guest
+      HTTP Client
+        Axios + interceptors
+        js-cookie for JWT storage
+      Guest Mode
+        Full client-side RNG sim
+        localStorage persistence
+      UX
+        react-hot-toast
+        Web Audio API sounds
+        Vercel deployment
+    Backend
+      Spring Boot 3.2
+        Java 21
+        Maven build
+      Web Layer
+        Spring MVC REST
+        CORS configured
+        GlobalExceptionHandler
+      Security
+        Spring Security
+        Stateless JWT sessions
+        jjwt 0.12.5 HMAC-SHA
+        BCrypt passwords
+      Data Layer
+        Spring Data JPA
+        Hibernate ORM
+        @Transactional bets
+      Utilities
+        Lombok boilerplate
+        Spring Actuator health
+        SecureRandom RNG
+      Deployment
+        Docker image
+        Render hosting
+    Database
+      PostgreSQL 16
+        3 core tables
+        UUID primary keys
+        NUMERIC 18.2 balances
+        Cascade deletes
+        Indexed queries
+      Supabase compatible
+      Init via schema.sql
+    Infrastructure
+      Docker Compose
+        3 containers
+        Bridge network
+        Health checks
+        Named volumes
+      Environment
+        JWT_SECRET env var
+        CORS_ORIGINS env var
+        DATABASE_URL env var
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  StakeLite Architecture — Generated by Antigravity &nbsp;·&nbsp; Open in any modern browser to render diagrams
+</footer>
+
+<script>
+  /* ─────────────────────────────────────────────────────────
+   * Zoom Engine — per-diagram independent zoom state
+   * Controls: − / FIT / + buttons, Ctrl+Scroll wheel, drag-to-pan
+   * ───────────────────────────────────────────────────────── */
+
+  const ZOOM_STEP   = 0.15;   // 15% per button click
+  const ZOOM_MIN    = 0.25;
+  const ZOOM_MAX    = 4.0;
+  const ZOOM_DEFAULT = 1.0;
+
+  /* Get the zoom-canvas and zoom-level badge siblings for any btn/viewport */
+  function getZoomParts(el) {
+    const card     = el.closest('.diagram-card');
+    const canvas   = card.querySelector('.zoom-canvas');
+    const badge    = card.querySelector('.zoom-level');
+    const viewport = card.querySelector('.diagram-viewport');
+    return { card, canvas, badge, viewport };
+  }
+
+  function readZoom(canvas) {
+    const m = canvas.style.transform.match(/scale\(([^)]+)\)/);
+    return m ? parseFloat(m[1]) : ZOOM_DEFAULT;
+  }
+
+  function applyZoom(canvas, badge, newScale) {
+    const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, newScale));
+    canvas.style.transform = `scale(${clamped})`;
+    badge.textContent = Math.round(clamped * 100) + '%';
+    return clamped;
+  }
+
+  function zoomIn(btn) {
+    const { canvas, badge } = getZoomParts(btn);
+    applyZoom(canvas, badge, readZoom(canvas) + ZOOM_STEP);
+  }
+
+  function zoomOut(btn) {
+    const { canvas, badge } = getZoomParts(btn);
+    applyZoom(canvas, badge, readZoom(canvas) - ZOOM_STEP);
+  }
+
+  function zoomReset(btn) {
+    const { canvas, badge } = getZoomParts(btn);
+    applyZoom(canvas, badge, ZOOM_DEFAULT);
+    // Scroll viewport back to top-left
+    const { viewport } = getZoomParts(btn);
+    viewport.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  }
+
+  /* Ctrl + Scroll wheel zoom — cursor-position aware */
+  function handleWheel(e) {
+    if (!e.ctrlKey && !e.metaKey) return;   // only intercept Ctrl+Scroll
+    e.preventDefault();
+    const viewport = e.currentTarget;
+    const card     = viewport.closest('.diagram-card');
+    const canvas   = card.querySelector('.zoom-canvas');
+    const badge    = card.querySelector('.zoom-level');
+
+    const direction = e.deltaY < 0 ? 1 : -1;
+    const delta     = direction * ZOOM_STEP * 0.7;   // slightly finer for wheel
+    applyZoom(canvas, badge, readZoom(canvas) + delta);
+  }
+
+  /* ── Drag-to-pan inside each viewport ── */
+  (function initDragPan() {
+    document.addEventListener('mousedown', (e) => {
+      const viewport = e.target.closest('.diagram-viewport');
+      if (!viewport) return;
+      // Don't hijack button clicks inside toolbar
+      if (e.target.closest('.zoom-toolbar')) return;
+
+      let startX = e.clientX + viewport.scrollLeft;
+      let startY = e.clientY + viewport.scrollTop;
+      let dragging = true;
+
+      function onMove(ev) {
+        if (!dragging) return;
+        viewport.scrollLeft = startX - ev.clientX;
+        viewport.scrollTop  = startY - ev.clientY;
+      }
+      function onUp() {
+        dragging = false;
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup',   onUp);
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup',   onUp);
+    });
+  })();
+
+  /* ── Prevent native Ctrl+Scroll page zoom on diagram areas ── */
+  document.querySelectorAll('.diagram-viewport').forEach(vp => {
+    vp.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+    }, { passive: false });
+  });
+
+  /* ── Mermaid config ── */
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1a1f30',
+      primaryTextColor: '#e2e8f0',
+      primaryBorderColor: '#6c63ff',
+      lineColor: '#6c63ff',
+      secondaryColor: '#131825',
+      tertiaryColor: '#0f1420',
+      background: '#0b0d14',
+      mainBkg: '#181c28',
+      nodeBorder: '#252a3a',
+      clusterBkg: '#131825',
+      titleColor: '#e2e8f0',
+      edgeLabelBackground: '#131825',
+      actorBkg: '#1a1f30',
+      actorBorder: '#6c63ff',
+      actorTextColor: '#e2e8f0',
+      actorLineColor: '#6c63ff',
+      signalColor: '#00d4aa',
+      signalTextColor: '#e2e8f0',
+      labelBoxBkgColor: '#131825',
+      labelBoxBorderColor: '#252a3a',
+      labelTextColor: '#e2e8f0',
+      loopTextColor: '#e2e8f0',
+      noteBorderColor: '#f6c90e',
+      noteBkgColor: '#1a1400',
+      noteTextColor: '#f6c90e',
+      activationBorderColor: '#00d4aa',
+      activationBkgColor: '#0f1820',
+      sequenceNumberColor: '#e2e8f0',
+      fontFamily: 'Inter, sans-serif',
+      fontSize: '14px',
+      git0: '#6c63ff',
+      git1: '#00d4aa',
+      git2: '#f6c90e',
+      git3: '#ff4d6d',
+      gitBranchLabel0: '#e2e8f0',
+    },
+    er: {
+      diagramPadding: 20,
+      layoutDirection: 'TB',
+      minEntityWidth: 100,
+      minEntityHeight: 75,
+      entityPadding: 15,
+      useMaxWidth: true
+    },
+    flowchart: {
+      htmlLabels: true,
+      curve: 'basis',
+      padding: 20,
+      useMaxWidth: true,
+      rankSpacing: 50,
+      nodeSpacing: 30,
+    },
+    sequence: {
+      diagramMarginX: 20,
+      diagramMarginY: 20,
+      actorMargin: 80,
+      width: 160,
+      height: 65,
+      boxMargin: 12,
+      boxTextMargin: 8,
+      noteMargin: 12,
+      messageMargin: 35,
+      mirrorActors: false,
+      useMaxWidth: true,
+    },
+    mindmap: {
+      useMaxWidth: true,
+      padding: 16,
+    }
+  });
+</script>
+</body>
+</html>
+
