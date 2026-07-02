@@ -51,8 +51,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Browser calls backend via localhost (host machine port-forwarded)
-        NEXT_PUBLIC_API_URL: http://localhost:8080
+        # Browser calls backend via relative paths which are rewritten in Next.js proxy
+        NEXT_PUBLIC_API_URL: ""
     container_name: stakelite-frontend
     restart: unless-stopped
     depends_on:

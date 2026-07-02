@@ -12,8 +12,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Baked in at build time — points to backend container name in compose
-ARG NEXT_PUBLIC_API_URL=http://localhost:8080
+# No hardcoded API URL to allow relative paths to proxy
+ARG NEXT_PUBLIC_API_URL=""
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 RUN npm run build
